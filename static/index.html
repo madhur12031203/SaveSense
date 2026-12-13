@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171429">
+  <title>SaveSense — Personal library</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="/" aria-label="SaveSense home"><span class="brand-mark" data-icon="brand"></span><span>Save<span>Sense</span></span></a>
+    <nav aria-label="Workspace">
+      <p class="nav-label">WORKSPACE</p>
+      <button class="nav-button active" data-view="library" aria-current="page"><span data-icon="library"></span>Library</button>
+      <button class="nav-button" data-view="chat"><span data-icon="spark"></span>Ask</button>
+      <button class="nav-button" data-view="reminders"><span data-icon="bell"></span>Reminders <span id="nav-count" class="nav-count" hidden></span></button>
+    </nav>
+    <div class="sidebar-footer">
+      <span class="profile-mark" data-icon="user"></span>
+      <div><strong id="workspace-account">My workspace</strong><small><i></i> Stored on this device</small></div>
+    </div>
+  </aside>
+
+  <main class="workspace">
+    <header class="topbar">
+      <span class="breadcrumb"><span data-icon="grid"></span><span class="crumb-divider">/</span><span id="breadcrumb">Library</span></span>
+      <div class="top-actions">
+        <form class="search" id="search-form" role="search">
+          <span data-icon="search"></span>
+          <input id="search-input" type="search" maxlength="200" placeholder="Search by words or description…" aria-label="Search your saves" autocomplete="off">
+          <kbd id="search-shortcut">/</kbd>
+        </form>
+        <button class="button secondary chrome-setup-trigger" id="chrome-setup" aria-label="Save from Chrome" title="Save from Chrome"><span data-icon="browser"></span><span>Chrome</span></button>
+        <button class="button secondary backup-trigger" id="backup-library" aria-label="Backup and restore" title="Backup and restore"><span data-icon="archive"></span><span>Backup</span></button>
+        <button class="button secondary" type="button" id="sign-out" hidden>Sign out</button>
+        <button class="button primary" data-save><span data-icon="plus"></span><span>Save item</span></button>
+      </div>
+    </header>
+
+    <div class="page">
+      <section id="hero" class="hero" aria-labelledby="hero-heading">
+        <div class="hero-copy">
+          <h1 id="hero-heading">Keep what <span>matters.</span></h1>
+          <p>Save what catches your eye. Find it when you need it.</p>
+          <div class="hero-actions">
+            <button class="button hero-action" data-save><span data-icon="plus"></span> Save item</button>
+            <button class="button hero-ask" data-view="chat"><span data-icon="spark"></span> Ask library</button>
+          </div>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="orbit orbit-outer"></div><div class="orbit orbit-inner"></div>
+          <div class="art-shadow"></div>
+          <div class="art-plinth"></div>
+          <div class="art-stack">
+            <div class="art-tile tile-back"><div class="tile-grooves"></div></div>
+            <div class="art-tile tile-middle"><div class="tile-grooves"></div></div>
+            <div class="art-tile tile-front"><div class="art-tile-inset"><div class="art-bookmark" data-icon="bookmark"></div><div class="paper-lines"></div></div></div>
+          </div>
+          <div class="art-seal" data-icon="check"></div>
+          <div class="art-ring"></div>
+          <div class="art-cube" data-icon="spark"></div>
+          <span class="star star-one" data-icon="spark"></span><span class="star star-two" data-icon="spark"></span><i class="art-dot"></i>
+        </div>
+      </section>
+
+      <div id="library-view" class="library-layout">
+        <section class="library" aria-labelledby="library-heading">
+          <div class="section-head">
+            <div><p id="library-scope-label" class="label">YOUR LIBRARY</p><h2 id="library-heading">Saved items</h2></div>
+            <div class="layout-tools">
+              <span id="item-count" class="count"></span>
+              <div class="layout-picker" role="group" aria-label="Library layout">
+                <button data-layout="grid" data-icon="grid" aria-label="Grid view" title="Grid view" aria-pressed="true"></button>
+                <button data-layout="list" aria-label="List view" title="List view" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11"/></svg></button>
+              </div>
+            </div>
+          </div>
+          <div class="collection-toolbar">
+            <label class="collection-select"><span data-icon="folder"></span><span class="sr-only">Search collection</span>
+              <select id="collection-scope"><option value="">Entire library</option></select>
+            </label>
+            <button type="button" class="button secondary" id="new-collection"><span data-icon="plus"></span>New collection</button>
+            <button type="button" class="button secondary" id="ask-collection" hidden><span data-icon="spark"></span>Ask this collection</button>
+            <button type="button" class="text-button" id="manage-collection" hidden>Manage collection</button>
+            <button type="button" class="button secondary" id="open-tasks"><span data-icon="check"></span>Tasks</button>
+            <button type="button" class="button secondary" id="import-inbox"><span data-icon="archive"></span>Import inbox</button>
+          </div>
+          <details class="library-filters">
+            <summary>More filters <span id="active-filter-count" hidden></span></summary>
+            <form id="library-filters">
+              <label class="form-field">Tag<select name="tag"><option value="">Any tag</option></select></label>
+              <label class="form-field">Source<select name="source">
+                <option value="">Any source</option><option value="manual">Manual save</option>
+                <option value="chrome">Chrome</option><option value="share">Share sheet</option><option value="sample">Sample</option>
+              </select></label>
+              <label class="form-field">Saved from<input name="from" type="date"></label>
+              <label class="form-field">Saved through<input name="through" type="date"></label>
+              <label class="form-field">Action status<select name="action">
+                <option value="">Any status</option><option value="open">Open task or reminder</option>
+                <option value="done">Completed task or reminder</option><option value="none">No tasks or reminders</option>
+              </select></label>
+              <button class="button secondary" type="reset">Clear filters</button>
+            </form>
+          </details>
+          <div id="filters" class="filters" aria-label="Filter by item type">
+            <button type="button" data-filter="all" class="active" aria-pressed="true">All items</button>
+            <button type="button" data-filter="favorite" aria-pressed="false"><span aria-hidden="true">★</span> Favorites</button>
+            <button type="button" data-filter="link" aria-pressed="false"><span data-icon="link"></span>Links</button>
+            <button type="button" data-filter="note" aria-pressed="false"><span data-icon="note"></span>Notes</button>
+            <button type="button" data-filter="screenshot" aria-pressed="false"><span data-icon="image"></span>Screenshots</button>
+            <button type="button" data-filter="pdf" aria-pressed="false"><span data-icon="file"></span>PDFs</button>
+          </div>
+          <div id="items" class="item-grid" aria-live="polite"></div>
+          <p id="indexing-status" class="indexing-status" role="status" hidden>Reading attachment text…</p>
+        </section>
+        <aside class="follow-up" aria-labelledby="follow-up-heading">
+          <div class="follow-up-heading">
+            <span class="follow-up-icon" data-icon="bell"></span>
+            <h2 id="follow-up-heading">Upcoming</h2>
+          </div>
+          <div id="upcoming-suggestions" class="upcoming-suggestions" hidden></div>
+          <div id="upcoming"></div>
+          <button class="text-button reminder-link" data-view="reminders">View reminders <span data-icon="arrow"></span></button>
+        </aside>
+      </div>
+      <section id="reminders-view" hidden aria-labelledby="reminders-heading">
+        <div class="section-head"><h1 id="reminders-heading">Reminders</h1></div>
+        <div id="reminder-suggestions" hidden></div>
+        <div id="reminders"></div>
+      </section>
+      <section id="chat-view" class="chat-view" hidden aria-labelledby="chat-heading">
+        <header class="chat-header">
+          <span class="chat-mark" data-icon="spark"></span>
+          <div><h1 id="chat-heading">Ask your library</h1><p>Ask a question. Follow the source back to what you saved.</p></div>
+        </header>
+        <div class="chat-panel">
+          <div class="chat-modes" role="group" aria-label="Ask mode">
+            <button type="button" id="ask-mode-single" aria-pressed="true">Single answer</button>
+            <button type="button" id="ask-mode-compare" aria-pressed="false"><span data-icon="compare"></span>Compare collections</button>
+          </div>
+          <div class="chat-empty" id="chat-empty">
+            <h2 id="chat-empty-title">What are you looking for?</h2>
+            <p id="chat-empty-description">Ask about a detail you remember, a saved note, or a specific PDF page.</p>
+          </div>
+          <div id="chat-messages" class="chat-messages" role="log" aria-label="Conversation"></div>
+          <p class="chat-progress" id="chat-progress" role="status" hidden>Looking through your saves…</p>
+          <form id="chat-form" class="chat-form">
+            <div id="chat-collection-control" class="chat-collection-control">
+              <label for="chat-collection">Ask in</label>
+              <div class="collection-select"><span data-icon="folder"></span>
+                <select id="chat-collection"><option value="">Entire library</option></select>
+              </div>
+            </div>
+            <div id="chat-scope" class="chat-scope" hidden>
+              <span data-icon="file"></span><span id="chat-scope-title"></span>
+              <button type="button" class="icon-button" id="clear-chat-scope" aria-label="Search all saved items" data-icon="close"></button>
+            </div>
+            <div id="compare-controls" hidden>
+              <div class="compare-pickers">
+                <label class="form-field">Left collection<select id="compare-left"><option value="">Choose a collection</option></select></label>
+                <label class="form-field">Right collection<select id="compare-right"><option value="">Choose a collection</option></select></label>
+              </div>
+              <p id="compare-help" class="chat-helper" hidden></p>
+            </div>
+            <div class="chat-compose">
+              <label class="sr-only" for="chat-question">Ask about your saved items</label>
+              <textarea id="chat-question" name="question" rows="2" required maxlength="400" placeholder="Ask about something you saved…"></textarea>
+              <button class="button primary" id="chat-send" type="submit"><span data-icon="arrow"></span><span id="chat-send-label">Ask</span></button>
+            </div>
+            <p class="chat-helper">Answers use your saved text and link to the source.</p>
+          </form>
+        </div>
+      </section>
+    </div>
+  </main>
+  <dialog id="dialog" aria-labelledby="dialog-title"><div id="dialog-content"></div></dialog>
+  <div class="toast" id="toast" role="status" hidden></div>
+</body>
+</html>

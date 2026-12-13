@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in to SaveSense</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/sign-in.js" defer></script>
+</head>
+<body class="sign-in-page">
+  <main class="sign-in-card">
+    <p class="label">SAVESENSE PRIVATE BETA</p>
+    <h1 id="auth-title">Sign in</h1>
+    <p>Open your library and save pages from Chrome.</p>
+    <form id="auth-form">
+      <label class="form-field">Username
+        <input name="username" required minlength="3" maxlength="40" autocomplete="username" autocapitalize="none">
+      </label>
+      <label class="form-field">Password
+        <input name="password" type="password" required minlength="12" maxlength="128" autocomplete="current-password">
+      </label>
+      <p class="form-error" id="auth-error" role="alert"></p>
+      <button class="button primary" id="auth-submit" type="submit">Sign in</button>
+    </form>
+    <button class="text-button" id="auth-mode" type="button">Create a beta account</button>
+  </main>
+</body>
+</html>
