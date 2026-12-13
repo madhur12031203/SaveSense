@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "Save to SaveSense",
+  "version": "1.4.0",
+  "description": "Save the current page and its readable text to your local SaveSense library in one click.",
+  "permissions": ["activeTab", "scripting", "storage", "contextMenus"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": { "default": "Alt+Shift+S", "mac": "Alt+Shift+S" }
+    }
+  },
+  "host_permissions": ["http://127.0.0.1/*"],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; connect-src http://127.0.0.1:8765 http://127.0.0.1:8767"
+  },
+  "icons": {
+    "16": "icons/savesense-16.png",
+    "32": "icons/savesense-32.png",
+    "48": "icons/savesense-48.png",
+    "128": "icons/savesense-128.png"
+  },
+  "action": {
+    "default_title": "Save to SaveSense",
+    "default_icon": {
+      "16": "icons/savesense-16.png",
+      "32": "icons/savesense-32.png"
+    }
+  }
+}
