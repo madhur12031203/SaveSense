@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171429">
+  <title>SaveSense — Private library</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="cloud.css">
+  <script type="module" src="website.js"></script>
+</head>
+<body class="sign-in-page">
+  <main id="auth" class="sign-in-card">
+    <p class="label">SAVESENSE</p>
+    <h1 id="auth-title">Sign in</h1>
+    <form id="credentials">
+      <label class="form-field">Email<input type="email" name="email" required autocomplete="username"></label>
+      <label class="form-field">Password<input type="password" name="password" required autocomplete="current-password"></label>
+      <button id="auth-submit" class="button primary" type="submit">Sign in</button>
+    </form>
+    <button id="auth-switch" class="text-button" type="button">Create an account</button>
+  </main>
+  <div id="library" hidden>
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="SaveSense home"><span class="brand-mark" data-icon="brand"></span><span>Save<span>Sense</span></span></a>
+      <nav aria-label="Workspace"><p class="nav-label">WORKSPACE</p>
+        <a class="nav-button active" href="#library-heading" aria-current="page"><span data-icon="library"></span>Library</a>
+      </nav>
+      <div class="sidebar-footer"><span class="profile-mark" data-icon="user"></span><div><strong>Cloud library</strong><small id="identity"></small></div></div>
+    </aside>
+    <main class="workspace">
+      <header class="topbar">
+        <span class="breadcrumb"><span data-icon="grid"></span><span class="crumb-divider">/</span>Library</span>
+        <div class="top-actions">
+          <form class="search" id="search" role="search">
+            <span data-icon="search"></span>
+            <input type="search" name="query" maxlength="200" aria-label="Search your library" placeholder="Search saved titles, notes, and page text">
+            <kbd>/</kbd>
+          </form>
+          <button class="button secondary" id="sign-out" type="button">Sign out</button>
+          <button class="button primary" type="button" data-save><span data-icon="plus"></span>Save item</button>
+        </div>
+      </header>
+      <div class="page">
+      <section id="hero" class="hero" aria-labelledby="hero-heading">
+        <div class="hero-copy">
+          <h1 id="hero-heading">Keep what <span>matters.</span></h1>
+          <p>Save what catches your eye. Find it when you need it.</p>
+          <div class="hero-actions">
+            <button class="button hero-action" data-save><span data-icon="plus"></span> Save item</button>
+          </div>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="orbit orbit-outer"></div><div class="orbit orbit-inner"></div>
+          <div class="art-shadow"></div>
+          <div class="art-plinth"></div>
+          <div class="art-stack">
+            <div class="art-tile tile-back"><div class="tile-grooves"></div></div>
+            <div class="art-tile tile-middle"><div class="tile-grooves"></div></div>
+            <div class="art-tile tile-front"><div class="art-tile-inset"><div class="art-bookmark" data-icon="bookmark"></div><div class="paper-lines"></div></div></div>
+          </div>
+          <div class="art-seal" data-icon="check"></div>
+          <div class="art-ring"></div>
+          <div class="art-cube" data-icon="spark"></div>
+          <span class="star star-one" data-icon="spark"></span><span class="star star-two" data-icon="spark"></span><i class="art-dot"></i>
+        </div>
+      </section>
+        <section class="cloud-saves library" aria-labelledby="library-heading">
+          <div class="section-head">
+            <div><p class="label">YOUR LIBRARY</p><h2 id="library-heading">Saved items</h2></div>
+            <div class="layout-picker" role="group" aria-label="Library layout">
+              <button type="button" data-layout="grid" data-icon="grid" aria-label="Grid view" aria-pressed="true"></button>
+              <button type="button" data-layout="list" data-icon="list" aria-label="List view" aria-pressed="false"></button>
+            </div>
+          </div>
+          <div class="filters" aria-label="Filter by item type">
+            <button type="button" data-kind="" aria-pressed="true" class="active">All items</button>
+            <button type="button" data-kind="link" aria-pressed="false"><span data-icon="link"></span>Links</button>
+            <button type="button" data-kind="note" aria-pressed="false"><span data-icon="note"></span>Notes</button>
+            <button type="button" data-kind="screenshot" aria-pressed="false"><span data-icon="image"></span>Screenshots</button>
+            <button type="button" data-kind="pdf" aria-pressed="false"><span data-icon="file"></span>PDFs</button>
+          </div>
+          <div id="saves" class="item-grid" aria-live="polite"></div>
+          <button class="button secondary cloud-more" id="more" type="button" hidden>Show more</button>
+        </section>
+      </div>
+    </main>
+  </div>
+  <p class="toast cloud-status" id="status" role="status" hidden></p>
+  <dialog id="editor" aria-labelledby="editor-title">
+    <div class="cloud-dialog">
+      <div class="dialog-heading"><h2 id="editor-title">Save item</h2><button class="button secondary" id="close" type="button">Close</button></div>
+      <div id="saved-content" hidden>
+        <a id="source" target="_blank" rel="noopener noreferrer" hidden>Open original page</a>
+        <button class="button secondary" id="download" type="button" hidden>Download attachment</button>
+        <details id="snapshot" class="recognized-text" hidden><summary>Saved page text</summary><p class="ocr-text"></p></details>
+      </div>
+      <form id="item-form">
+        <label class="form-field" id="type-field">Item type<select name="kind">
+          <option value="link">Link</option><option value="note">Note</option>
+          <option value="screenshot">Screenshot</option><option value="pdf">PDF</option>
+        </select></label>
+        <label class="form-field">Title<input name="title" required maxlength="500"></label>
+        <label class="form-field" id="url-field">URL<input type="url" name="url" maxlength="2048"></label>
+        <label class="form-field" id="file-field" hidden>Attachment<input type="file" name="file"><small>Up to 8 MB</small></label>
+        <label class="form-field">Note<textarea name="note" rows="4" maxlength="20000"></textarea></label>
+        <p class="form-error" id="editor-error" role="alert"></p>
+        <div class="dialog-actions"><button class="button primary" id="item-submit" type="submit">Save item</button></div>
+      </form>
+    </div>
+  </dialog>
+</body>
+</html>

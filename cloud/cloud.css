@@ -1,0 +1,8 @@
+.cloud-saves { margin-top: 38px; }
+#hero[hidden] + .cloud-saves { margin-top: 0; }
+#library .nav-button { text-decoration: none; }
+#identity { overflow-wrap: anywhere; }
+.cloud-dialog { padding: 24px; }
+.cloud-dialog #saved-content { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
+.cloud-more { margin-top: 20px; }
+.cloud-status { overflow-wrap: anywhere; }
