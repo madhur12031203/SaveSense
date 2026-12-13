@@ -1,7 +1,15 @@
 .cloud-saves { margin-top: 38px; }
 #hero[hidden] + .cloud-saves { margin-top: 0; }
 #library .nav-button { text-decoration: none; }
-#identity { overflow-wrap: anywhere; }
+#library .sidebar-footer > div { min-width: 0; }
+#identity { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cloud-saves .section-head { align-items: center; gap: 12px; }
+.cloud-saves .section-head h2 { margin-top: 0; line-height: 1.14; letter-spacing: -.045em; word-spacing: .07em; }
+#library .hero h1 { letter-spacing: -.045em; word-spacing: .07em; }
+#library .topbar { min-height: 74px; }
+#library .search { flex: 1 1 auto; }
+#library .top-actions { justify-content: flex-end; }
+.cloud-saves .filters { margin-bottom: 17px; }
 .cloud-dialog { padding: 24px; }
 .cloud-dialog #saved-content { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
 .cloud-more { margin-top: 20px; }

@@ -61,21 +61,24 @@ body { margin: 0; min-width: 300px; }
   min-height: 100dvh;
   display: grid;
   place-items: center;
-  padding: 24px;
-  background: radial-gradient(ellipse at 85% 15%, #82e8db, transparent 42%),
-    radial-gradient(ellipse at 12% 96%, #ffa98f, transparent 56%), #30204e;
+  padding: 20px;
+  background: radial-gradient(ellipse at 80% 8%, #e8dfff, transparent 55%), #f7f5fa;
 }
 .sign-in-card {
-  width: min(100%, 430px);
-  padding: clamp(22px, 5vw, 38px);
-  border-radius: 24px;
-  background: #fffcff;
-  box-shadow: 0 8px #c0a6e3, 0 25px 65px #17112875;
+  width: min(100%, 440px);
+  padding: clamp(22px, 5vw, 40px);
+  border: 1px solid #e8e1f0;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 16px 44px #30204e12;
 }
-.sign-in-card h1 { font-size: clamp(23px, 5vw, 34px); margin-block: 10px; letter-spacing: -.06em; }
-.sign-in-card > p:not(.label) { color: var(--muted); }
-.sign-in-card form { display: grid; margin-block: 22px 14px; gap: 4px; }
-.sign-in-card .form-error:not(:empty) { margin-bottom: 8px; }
+.sign-in-card h1 { font: 700 clamp(27px, 5vw, 34px)/1.15 "Space Grotesk", sans-serif; letter-spacing: -.04em; }
+.sign-in-card > p:not(.label) { color: var(--muted); margin-top: 8px; font-size: 14px; line-height: 1.55; }
+.sign-in-card form { display: grid; margin-block: 24px 18px; gap: 16px; }
+.sign-in-card .form-field { margin: 0; gap: 6px; }
+.sign-in-card .form-field input { min-height: 44px; font-size: 16px; background: #fbfaff; }
+.sign-in-card form .primary { min-height: 44px; font-size: 14px; box-shadow: none; }
+.sign-in-card .form-error:empty { display: none; }
 #workspace-account { display: block; max-width: 115px; overflow-wrap: anywhere; }
 @media (max-width: 600px) {
   .top-actions:has(#sign-out:not([hidden])) { flex-wrap: wrap; }
@@ -110,10 +113,30 @@ h1, h2 { font-family: var(--display-font); font-weight: 700; }
   color: #f6efff;
   box-shadow: inset -1px 0 #ffffff18;
 }
-.brand { display: flex; align-items: center; gap: 10px; margin: 0 5px 56px; text-decoration: none; color: #fff; font-family: var(--display-font); font-size: 17px; font-weight: 750; letter-spacing: -.07em; }
-.brand > span:nth-child(2) > span { color: #d7bfff; }
-.brand-mark { width: 38px; height: 38px; border-radius: 12px; background: linear-gradient(145deg, #f2ffbc, var(--lime) 60%, #c8e875); color: #29213b; box-shadow: inset 1px 1px #fffbd5, 0 3px 0 #749638, 0 8px 14px #120b27a0; }
-.brand-mark svg { width: 24px; height: 24px; }
+.brand { display: flex; align-items: center; gap: 10px; margin: 0 5px 42px; text-decoration: none; color: #fff; font-family: "Space Grotesk", sans-serif; font-size: 21px; font-weight: 700; line-height: 1; letter-spacing: -.045em; white-space: nowrap; }
+.brand-mark {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #613abe;
+}
+.brand-mark::before, .brand-mark::after {
+  content: "";
+  position: absolute;
+  inset: 22%;
+  background: #fff;
+  clip-path: polygon(0 26%, 26% 0, 100% 0, 78% 23%, 34% 23%, 23% 35%, 23% 44%, 60% 44%, 44% 60%, 0 60%);
+}
+.brand-mark::after {
+  background: #e2d4ff;
+  transform: rotate(180deg);
+  clip-path: polygon(0 26%, 26% 0, 100% 0, 78% 23%, 34% 23%, 23% 35%, 23% 44%, 49% 44%, 36% 58%, 0 58%);
+}
+.brand.brand--sign-in { margin: 0 0 28px; gap: 12px; color: var(--ink); font-size: 25px; }
+.brand--sign-in .brand-mark { width: 44px; height: 44px; border-radius: 11px; }
 .nav-label { padding: 0 10px; margin-bottom: 12px; color: #c6b6dc; font-size: 10px; font-weight: 750; letter-spacing: .15em; }
 .nav-button { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 45px; padding: 9px 11px; margin-bottom: 6px; color: #e8dcf5; background: transparent; border: 1px solid transparent; border-radius: 11px; text-align: left; font-size: 14px; font-weight: 650; }
 .nav-button:hover { background: #ffffff16; }
@@ -466,7 +489,6 @@ dialog::backdrop { background: #21183290; backdrop-filter: blur(4px); }
   .sidebar { position: static; width: 100%; padding: 10px 17px 13px; flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; }
   .brand { margin: 0; font-size: 15px; gap: 8px; }
   .brand-mark { width: 31px; height: 31px; border-radius: 9px; }
-  .brand-mark svg { width: 20px; height: 20px; }
   .nav-label, .sidebar-footer, .breadcrumb { display: none; }
   .sidebar nav { display: flex; gap: 4px; }
   .nav-button { min-height: 37px; padding: 6px 8px; margin: 0; font-size: 12px; gap: 5px; border-radius: 8px; }

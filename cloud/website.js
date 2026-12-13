@@ -206,13 +206,14 @@ credentials.addEventListener('submit', async event => {
   event.preventDefault();
   const { email, password } = Object.fromEntries(new FormData(credentials));
   $('#auth-submit').disabled = $('#auth-switch').disabled = true;
+  $('#auth-message').textContent = '';
   try {
     const account = registering ? await cloud.signUp(email, password) : await cloud.signIn(email, password);
     credentials.reset();
     if (account) renderAccount(account);
-    else message('Check your email to confirm your account, then sign in.');
+    else $('#auth-message').textContent = 'Check your email to confirm your account, then sign in.';
   } catch (error) {
-    message(error.message);
+    $('#auth-message').textContent = error.message;
   } finally {
     $('#auth-submit').disabled = $('#auth-switch').disabled = false;
   }
@@ -220,6 +221,7 @@ credentials.addEventListener('submit', async event => {
 
 $('#auth-switch').addEventListener('click', () => {
   registering = !registering;
+  $('#auth-message').textContent = '';
   $('#auth-title').textContent = $('#auth-submit').textContent = registering ? 'Create an account' : 'Sign in';
   $('#auth-switch').textContent = registering ? 'Back to sign in' : 'Create an account';
   credentials.elements.password.autocomplete = registering ? 'new-password' : 'current-password';

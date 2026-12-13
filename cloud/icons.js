@@ -1,5 +1,4 @@
 const paths = {
-  brand: '<path d="M6 3h11a2 2 0 0 1 2 2v16l-6.5-4-6.5 4V3Z"/><path d="m10 10 2 2 4-4"/>',
   bookmark: '<path d="M6 3h12v18l-6-4-6 4V3Z"/>',
   library: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16m4-11h4m-4 5h4"/>',
   grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
