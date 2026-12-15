@@ -503,13 +503,15 @@ async function refreshSuggestions() {
 }
 
 function openDialog(label, title, body) {
+  delete dialog.dataset.kind;
   state.detail = null;
   const alreadyOpen = dialog.open;
   if (!alreadyOpen) dialogTrigger = document.activeElement;
-  content.innerHTML = '<header class="dialog-heading"><div><p class="label">' + label + '</p><h2 id="dialog-title">' +
+  content.innerHTML = '<header class="dialog-heading"><div><p class="label">' + escapeHtml(label) + '</p><h2 id="dialog-title">' +
     escapeHtml(title) + '</h2></div><button type="button" class="icon-button" data-close aria-label="Close dialog">' +
     icon('close') + '</button></header>' + body;
   if (!alreadyOpen) dialog.showModal();
+  else if (!reducedMotion.matches) $('.dialog-heading', content).classList.add('dialog-swapped');
   const initial = $('[data-initial]', content) || $('[data-close]', content);
   initial.focus();
 }
@@ -544,6 +546,7 @@ function showSave(shared = null) {
   const form = $('#save-form');
   const setKind = nextKind => {
     kind = nextKind;
+    dialog.dataset.kind = kind;
     for (const button of form.querySelectorAll('[data-kind]')) {
       const active = button.dataset.kind === kind;
       button.classList.toggle('active', active);
@@ -668,11 +671,13 @@ function submitForm(form, action) {
     const controls = Array.from(form.elements).filter(control => !control.disabled);
     errorOutput.textContent = '';
     controls.forEach(control => { control.disabled = true; });
+    submit.setAttribute('aria-busy', 'true');
     try {
       await action(fields);
     } catch (error) {
       errorOutput.textContent = error.message;
     } finally {
+      submit.removeAttribute('aria-busy');
       controls.forEach(control => { control.disabled = false; });
     }
   });
@@ -704,15 +709,17 @@ function showItem(item, citedPage, citedWebText = false) {
     '<div class="dialog-actions"><button type="button" class="text-button danger" id="delete-item">Delete item</button>' +
     '<button type="button" class="button secondary" id="ask-item">' + icon('spark') + ' Ask about item</button>' +
     '<button type="button" class="button primary" id="draft-reminder">' + icon('bell') + ' Draft reminder</button></div>');
+  dialog.dataset.kind = item.kind;
   const favoriteButton = $('#favorite-item');
   $('#edit-tags').addEventListener('click', () => showTags(item, () => showItem(item, citedPage, citedWebText)));
   $('#edit-task').addEventListener('click', () => showTask(item, () => showItem(item, citedPage, citedWebText)));
   const labelFavorite = () => {
-    favoriteButton.textContent = item.favorite ? '★ Remove favorite' : '☆ Add to favorites';
+    favoriteButton.innerHTML = icon('favorite') + (item.favorite ? ' Remove favorite' : ' Add to favorites');
   };
   labelFavorite();
   favoriteButton.addEventListener('click', async () => {
     favoriteButton.disabled = true;
+    favoriteButton.setAttribute('aria-busy', 'true');
     try {
       const result = await api('items/' + item.id + '/favorite', 'POST', { favorite: !item.favorite });
       item.favorite = result.favorite;
@@ -720,9 +727,10 @@ function showItem(item, citedPage, citedWebText = false) {
       await refreshItems({ background: true });
       notify(item.favorite ? 'Added to favorites.' : 'Removed from favorites.');
     } catch (error) {
-      notify(error.message);
+      notify(error.message, 'error');
     } finally {
       favoriteButton.disabled = false;
+      favoriteButton.removeAttribute('aria-busy');
     }
   });
   $('#draft-reminder').addEventListener('click', () => showApproval(item));
@@ -817,9 +825,9 @@ async function loadRecognizedText(detail) {
     detail.ocrStatus = result.status;
     detail.rendered = true;
     if (result.status === 'pending') {
-      output.innerHTML = '<p role="status">Reading attachment text…</p>';
+      output.innerHTML = '<p role="status">' + statusPill('pending') + '</p>';
     } else if (result.status === 'failed') {
-      output.innerHTML = '<p>' + escapeHtml(result.error) + '</p>' +
+      output.innerHTML = statusPill('failed') + '<p>' + escapeHtml(result.error) + '</p>' +
         '<button type="button" class="text-button" id="retry-ocr">Retry text recognition</button>';
       $('#retry-ocr').addEventListener('click', async event => {
         const retry = event.currentTarget;
@@ -832,7 +840,7 @@ async function loadRecognizedText(detail) {
           await loadRecognizedText(detail);
           refreshItems({ background: true });
         } catch (error) {
-          notify(error.message);
+          notify(error.message, 'error');
           if (retry.isConnected) retry.disabled = false;
         }
       });
@@ -840,7 +848,7 @@ async function loadRecognizedText(detail) {
       const readable = result.pages.filter(page => page.text.trim());
       const limit = result.total_pages > result.pages.length ?
         '<p>Indexed the first ' + result.pages.length + ' of ' + result.total_pages + ' pages.</p>' : '';
-      output.innerHTML = limit + (readable.length ? readable.map(page =>
+      output.innerHTML = statusPill('ready') + limit + (readable.length ? readable.map(page =>
         '<details' + (page.number === detail.matchPage ? ' open' : '') + '><summary>' +
         (detail.kind === 'pdf' ? 'Recognized text · Page ' + page.number : 'Recognized text') +
         '</summary><p class="ocr-text">' + escapeHtml(page.text) + '</p></details>'
