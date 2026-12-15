@@ -393,7 +393,7 @@ function renderReminders() {
   ).join('') || (state.suggestions.length ? '' :
     '<div class="upcoming-empty"><strong>No upcoming reminders</strong>Open any saved item to create a reminder from it.</div>');
   $('#reminders').innerHTML = reminderGroup('Open', open) + reminderGroup('Completed', done) ||
-    (state.suggestions.length ? '' : empty('No reminders yet', 'Open a saved item in your library to review and approve a reminder.'));
+    (state.suggestions.length ? '' : empty('No reminders yet', 'Open a saved item to create a reminder.', '<button class="button secondary" data-view="library">Open library</button>'));
 }
 
 function reminderGroup(label, reminders) {
@@ -1418,9 +1418,11 @@ document.addEventListener('click', async event => {
     if (!suggestion) return;
     const fromItem = Boolean(button.closest('#item-suggestions'));
     button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
     try {
       if (button.dataset.dismissSuggestion) {
         await api('items/' + suggestion.item_id + '/suggestions/' + id + '/dismiss', 'POST');
+        await playExit(button.closest('.suggestion-card'), 'action-leaving');
         await refreshSuggestions();
         notify('Suggestion dismissed.');
       } else {
@@ -1428,22 +1430,26 @@ document.addEventListener('click', async event => {
         showApproval(item, suggestion, fromItem);
       }
     } catch (error) {
-      notify(error.message);
+      notify(error.message, 'error');
     } finally {
+      button.removeAttribute('aria-busy');
       button.disabled = false;
     }
   }
   if (button.dataset.complete) {
     button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
     try {
       await api('reminders/' + button.dataset.complete + '/complete', 'POST');
+      await playExit(button.closest('.reminder-row'), 'action-leaving');
       await refreshReminders();
       refreshItems({ background: true });
       notify('Reminder marked complete.');
       $('.nav-button[data-view="reminders"]').focus();
     } catch (error) {
       button.disabled = false;
-      notify(error.message);
+      button.removeAttribute('aria-busy');
+      notify(error.message, 'error');
     }
   }
   if (button.dataset.reminderAction) {
@@ -1451,15 +1457,18 @@ document.addEventListener('click', async event => {
     if (!reminder) return;
     const action = button.dataset.reminderAction;
     button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
     try {
       await api('reminders/' + reminder.id + '/' + action, 'POST', { due: reminder.due });
+      await playExit(button.closest('.reminder-row'), 'action-leaving');
       await refreshReminders();
       refreshItems({ background: true });
       notify(action === 'snooze' ? 'Reminder snoozed by one hour.' : 'Reminder reopened.');
       $('.nav-button[data-view="reminders"]').focus();
     } catch (error) {
-      notify(error.message);
+      notify(error.message, 'error');
     } finally {
+      button.removeAttribute('aria-busy');
       button.disabled = false;
     }
   }
