@@ -3,6 +3,16 @@ import { SaveSenseCloud, CloudError } from './supabase-client.js';
 import { icon } from './icons.js';
 
 const $ = selector => document.querySelector(selector);
+const isHome = new URLSearchParams(location.search).get('view') !== 'library';
+$('#public-landing').hidden = !isHome;
+if (isHome) {
+  document.title = 'SaveSense — Your personal library';
+  for (const card of document.querySelectorAll('.save-stream .scrap')) {
+    const flight = card.cloneNode(true);
+    flight.classList.add('flight');
+    card.before(flight);
+  }
+}
 const storageKey = 'savesense-account:' + config.supabaseUrl;
 const cloud = new SaveSenseCloud(config, {
   read: () => JSON.parse(localStorage.getItem(storageKey) || 'null'),
@@ -98,8 +108,8 @@ async function refresh(append = false) {
   });
   if (query) params.set('search_document', 'wfts(simple).' + query);
   if (kindFilter) params.set('kind', 'eq.' + kindFilter);
-  $('#hero').hidden = Boolean(query);
-  $('#library-heading').textContent = query ? 'Search results' : 'Saved items';
+  $('.library-sky').classList.toggle('is-searching', Boolean(query));
+  $('#library-heading').textContent = query ? 'Search results' : 'My library';
   $('#more').hidden = true;
   try {
     const response = await cloud.authenticated('/rest/v1/saves?' + params, {});
@@ -115,6 +125,8 @@ async function refresh(append = false) {
     }
     grid.append(...rows.map(card));
     offset += rows.length;
+    $('#item-count').textContent = offset + (offset === 1 ? ' item' : ' items') +
+      (rows.length === pageSize ? ' shown' : '');
     $('#more').hidden = rows.length < pageSize;
   } catch (error) {
     if (request === listing) handle(error);
@@ -316,12 +328,15 @@ for (const element of document.querySelectorAll('[data-icon]')) element.innerHTM
 $('#more').addEventListener('click', () => refresh(true));
 window.addEventListener('focus', () => { if (session && !dialog.open) refresh(); });
 window.addEventListener('storage', event => {
-  if (event.key === storageKey) {
+  if (!isHome && event.key === storageKey) {
     cloud.session().then(account => {
       if (account?.user.id !== session?.user.id) renderAccount(account);
     }).catch(handle);
   }
 });
 
-if (location.hash) history.replaceState(null, '', location.pathname + location.search);
-cloud.session().then(renderAccount).catch(handle);
+if (!isHome) {
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+  renderAccount(null);
+  cloud.session().then(renderAccount).catch(handle);
+}

@@ -5,28 +5,187 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#171429">
   <title>SaveSense — Private library</title>
-  <link rel="stylesheet" href="styles.css?v=branding-2">
-  <link rel="stylesheet" href="cloud.css?v=branding-2">
+  <link rel="stylesheet" href="styles.css?v=bookmark">
+  <link rel="stylesheet" href="cloud.css?v=landing-3">
   <script type="module" src="website.js"></script>
 </head>
-<body class="sign-in-page">
-  <main id="auth" class="sign-in-card">
-    <div class="brand brand--sign-in"><span class="brand-mark" aria-hidden="true"></span><span>SaveSense</span></div>
-    <h1 id="auth-title">Sign in</h1>
-    <p>Access your private library of saved pages, notes, and files.</p>
-    <form id="credentials">
-      <label class="form-field">Email<input type="email" name="email" required autocomplete="username"></label>
-      <label class="form-field">Password<input type="password" name="password" required autocomplete="current-password"></label>
-      <p class="form-error" id="auth-message" role="status"></p>
-      <button id="auth-submit" class="button primary" type="submit">Sign in</button>
-    </form>
-    <button id="auth-switch" class="text-button" type="button">Create an account</button>
-  </main>
+<body>
+<svg class="brand-symbols" aria-hidden="true" width="0" height="0">
+  <symbol id="savesense-mark" viewBox="0 0 64 64">
+    <path fill="#6943DA" d="M 16 0 L 48 0 C 57 0 64 7 64 16 L 64 48 C 64 57 57 64 48 64 L 16 64 C 7 64 0 57 0 48 L 0 16 C 0 7 7 0 16 0 Z"/>
+    <path fill="#FFCA93" d="M 15 40 L 37 40 L 49 39 L 49 55 L 32 48 L 15 55 Z"/>
+    <path fill="#F19A66" d="M 36 40 L 47 36 L 49 40 L 49 52 Z"/>
+    <path fill="#FFFAEF" d="M 39 11 L 34 20 L 27 20 C 22 20 22 25 26 26 L 40 29 C 46 30 49 34 49 40 L 49 48 C 47 43 42 40 36 40 C 40 40 40 37 36 36.5 L 24 34 C 10 31 11 11 27 11 Z"/>
+    <path fill="#FFDA9C" d="M 48 6 C 49 13 51 16 58 17 C 51 18 49 21 48 28 C 47 21 45 18 38 17 C 45 16 47 13 48 6 Z"/>
+  </symbol>
+</svg>
+<main id="public-landing" hidden>
+  <section class="horizon" aria-labelledby="home-title">
+    <header class="home-nav">
+      <a class="brand" href="/"><svg class="brand-mark" aria-hidden="true" viewBox="0 0 64 64"><use href="#savesense-mark"/></svg>SaveSense</a>
+      <nav aria-label="Explore"><a href="#tour">How it works</a><a href="#questions">FAQ</a></nav>
+      <a class="home-open" href="?view=library">Open library <span aria-hidden="true">&#8599;</span></a>
+    </header>
+    <div class="save-stream" aria-hidden="true">
+      <svg class="save-routes" viewBox="0 0 1000 600" preserveAspectRatio="none" fill="none">
+        <g stroke="currentColor" stroke-dasharray="3 7">
+          <path id="link-route" d="M124 132C20 380 360 284 470 517"/>
+          <path id="note-route" d="M873 138C998 347 619 370 530 517"/>
+          <path id="photo-route" d="M170 407C153 555 380 489 470 524"/>
+          <path id="pdf-route" d="M824 414C814 563 640 489 530 524"/>
+        </g>
+      </svg>
+      <div class="scrap web-scrap">
+        <span class="scrap-label"><svg viewBox="0 0 24 24"><path d="M10 13a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-2 2M14 11a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l2-2"/></svg>Link</span>
+        <strong>Tokyo city guide</strong><span class="scrap-lines"></span>
+      </div>
+      <div class="scrap note-scrap">
+        <span class="scrap-label"><svg viewBox="0 0 24 24"><path d="M4 20l1-5L17 3l4 4L9 19zM14 6l4 4"/></svg>Note</span>
+        <strong>Day one</strong><span>Visit the fish market<br>Walk to the gardens</span>
+      </div>
+      <div class="scrap photo-scrap">
+        <svg class="trip-shot" viewBox="0 0 140 78" shape-rendering="crispEdges">
+          <rect width="140" height="78" fill="#a4ddf6"/>
+          <circle cx="106" cy="20" r="12" fill="#ffe085"/>
+          <path d="M0 58 65 13 140 62V78H0" fill="#697bc3"/>
+          <path d="M35 34 65 13 95 33 80 30 74 35 62 28 54 35 47 31Z" fill="#fff9ec"/>
+          <path d="M0 53h12V43h7v8h8v5h9v-6h6v7h24V45h6v9h9V42h8v8h6V40h9v7h13v-8h6v8h8V33h9v45H0Z" fill="#363265"/>
+          <path d="M0 63h140v15H0z" fill="#8bbad6"/>
+          <path d="M17 13h21v4H8v-2h9zm78 55h22v2H95zm-17 5h23v2H78z" fill="#fff9ec"/>
+          <path d="M104 24h3v35h-3zM92 35h27v3H92zm3 6h21v3H95zm3 6h15v3H98z" fill="#fb735c"/>
+        </svg>
+        <strong>Fuji from Tokyo</strong>
+      </div>
+      <div class="scrap pdf-scrap">
+        <span class="scrap-label"><svg viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M8 12h8M8 16h6"/></svg>PDF</span>
+        <strong>Rail tickets</strong><span class="barcode"></span>
+      </div>
+    </div>
+    <div class="home-lead">
+      <h1 id="home-title">Save it now.<br><em>Find it later.</em></h1>
+      <p>One searchable home for the links, notes, screenshots and PDFs you want to come back to.</p>
+      <div class="home-actions"><a class="home-primary" href="?view=library">Open my library <span aria-hidden="true">&#8594;</span></a><a href="#tour">See how it works <span aria-hidden="true">&#8595;</span></a></div>
+    </div>
+    <a class="summit" href="#tour" aria-label="Explore the interactive preview"><svg viewBox="40 8 82 70" aria-hidden="true" shape-rendering="crispEdges"><g class="summit-friend" id="folder-friend">
+                <path fill="#2b2048" d="M49 35h4v-3h20v3h5v4h32v3h3v28h-3v4H50v-4h-3V38h2z"/>
+                <path fill="#f08a49" d="M50 38h4v-3h17v3h5v4h34v25H50z"/>
+                <g class="pocket-pages">
+                  <path fill="#29204c" d="M61 26h10v-4h11v-4h17v4h5v6h3v26H58V30h3z"/>
+                  <path fill="#fdf3de" d="M61 32h3v-3h10v-4h11v-4h11v4h5v6h3v22H61z"/>
+                  <path fill="#9f82df" d="M69 34h20v2H69zm0 5h27v2H69z"/>
+                  <path fill="#ff6683" d="M89 21h6v11h-2v-2h-2v2h-2z"/>
+                </g>
+                <path fill="#32204f" d="M43 43h33v-4h38v3h3v9h-2v11h-2v9h-4v3H50v-3h-3V61h-2V51h-2z"/>
+                <path fill="#ffbe43" d="M46 46h32v-4h35v8h-1v11h-2v8h-3v2H52v-2h-2V60h-2V50h-2z"/>
+                <path fill="#ffe572" d="M46 46h32v-4h35v5H80v3H47zM50 52h3v8h-3z"/>
+                <path fill="#ef834b" d="M54 67h49v-2h4v-4h3v8h-3v2H54z"/>
+                <path class="summit-eyes" fill="#302049" d="M66 54h5v7h-5zm23 0h5v7h-5z"/>
+                <path fill="#302049" d="M76 60h2v2h4v-2h2v3h-2v1h-4v-1h-2z"/>
+                <path fill="#fa8277" d="M60 61h6v3h-6zm34 0h6v3h-6z"/>
+                </g></svg><span class="saved-label" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 4 4L19 6"/></svg>Tokyo trip</span></a>
+  </section>
+  <section id="tour" class="home-tour">
+    <div><h2>From saved to found.</h2>
+      <h3>Keep a copy</h3><p>Save a page in one click with the Chrome extension, or add a note, screenshot or PDF in your library.</p>
+      <h3>Find the right item</h3><p>Look up a title, a note, or words from a captured page.</p>
+      <h3>Pick up where you left off</h3><p>Reopen the original page, read captured text, or download a file.</p>
+    </div>
+    <fieldset id="landing-demo" class="landing-stage" tabindex="-1">
+        <legend class="sr-only">Interactive example</legend>
+        <div class="landing-stage-bar"><span><i aria-hidden="true"></i> Interactive preview</span><span>Sample data</span></div>
+        <div class="landing-switches">
+          <label><input type="radio" name="landing-preview" value="capture" checked><span>Capture</span></label>
+          <label><input type="radio" name="landing-preview" value="search"><span>Search</span></label>
+          <label><input type="radio" name="landing-preview" value="remind"><span>Read</span></label>
+        </div>
+        <div class="landing-scene">
+          <svg class="pocket-world" aria-hidden="true" viewBox="0 0 160 99" shape-rendering="crispEdges">
+            <defs>
+              <path id="glint" d="M0-4h1v3h3v2H1v3H0V1h-3v-2h3z"/>
+              <path id="cloudlet" d="M0 0v-3h4v-3h5v-4h9v2h4v4h6v2h4v2z"/>
+            </defs>
+            <g fill="#e7dfff" opacity=".55">
+              <use href="#cloudlet" x="4" y="37"/><use href="#cloudlet" x="124" y="55"/>
+              <path d="M0 66h9v-5h11v-5h13v5h7v5h14v5H0zm107 5v-7h12v-4h7v-3h14v5h9v-2h11v11z"/>
+            </g>
+            <g fill="#fff8ae" class="glints">
+              <use href="#glint" x="36" y="20"/><use href="#glint" x="129" y="28"/><use href="#glint" x="21" y="51"/>
+              <path d="M14 12h2v2h-2zM52 6h2v2h-2zM110 13h2v2h-2zM146 39h2v2h-2zM94 7h2v2h-2zM41 44h2v2h-2z"/>
+            </g>
+            <path fill="#6046aa" d="M0 74h12v-4h14v-4h13v-5h10v3h8v4h39v-4h11v-4h12v4h6v3h13v-3h13v-6h9v41H0z"/>
+            <path fill="#352962" d="M0 80h14v-3h12v-3h12v-3h84v3h14v2h13v4h11v19H0z"/>
+            <path fill="#62bcad" d="M12 82h15v-4h16v-5h68v2h14v4h12v3h12v4h-22v-2H96v3H54v-3H31v2H12z"/>
+            <path fill="#abebaf" d="M26 80h17v-5h68v2h14v3H98v2H57v-2z"/>
+            <path fill="#33225a" d="M51 77h9v-2h40v2h10v2H51z"/>
+            <g class="pocket-friend">
+              <path fill="#2b2048" d="M49 35h4v-3h20v3h5v4h32v3h3v28h-3v4H50v-4h-3V38h2z"/>
+              <path fill="#f08a49" d="M50 38h4v-3h17v3h5v4h34v25H50z"/>
+              <g class="pocket-pages">
+                <path fill="#29204c" d="M61 26h10v-4h11v-4h17v4h5v6h3v26H58V30h3z"/>
+                <path fill="#fdf3de" d="M61 32h3v-3h10v-4h11v-4h11v4h5v6h3v22H61z"/>
+                <path fill="#9f82df" d="M69 34h20v2H69zm0 5h27v2H69z"/>
+                <path fill="#ff6683" d="M89 21h6v11h-2v-2h-2v2h-2z"/>
+              </g>
+              <path fill="#32204f" d="M43 43h33v-4h38v3h3v9h-2v11h-2v9h-4v3H50v-3h-3V61h-2V51h-2z"/>
+              <path fill="#ffbe43" d="M46 46h32v-4h35v8h-1v11h-2v8h-3v2H52v-2h-2V60h-2V50h-2z"/>
+              <path fill="#ffe572" d="M46 46h32v-4h35v5H80v3H47zM50 52h3v8h-3z"/>
+              <path fill="#ef834b" d="M54 67h49v-2h4v-4h3v8h-3v2H54z"/>
+              <path class="pocket-eyes" fill="#302049" d="M66 54h5v7h-5zm23 0h5v7h-5z"/>
+              <path fill="#302049" d="M76 60h2v2h4v-2h2v3h-2v1h-4v-1h-2z"/>
+              <path fill="#fa8277" d="M60 61h6v3h-6zm34 0h6v3h-6z"/>
+              <g class="pocket-lens" fill="#332052">
+                <path d="M94 47h9v3h4v4h2v9h-3v4h-4v3H90v-3h-4v-4h-2V53h3v-3h7zM104 65h5v4h4v4h4v5h-6v-4h-4v-4h-3z"/>
+                <path fill="#a2f5eb" d="M91 52h11v3h3v7h-4v4H91v-3h-3v-8h3z"/>
+                <path fill="#fff" d="M92 54h5v2h-3v3h-2z"/>
+              </g>
+              <g class="pocket-clock">
+                <path fill="#302049" d="M92 26h12v2h4v-2h12v22h-12v2h-4v-2H92z"/>
+                <path fill="#fff3d4" d="M94 28h8v2h3v16h-3v-1h-8zm15 2h2v-2h7v17h-7v1h-2z"/>
+              </g>
+            </g>
+            <g fill="#ffb5e1"><use href="#glint" x="32" y="72"/><use href="#glint" x="131" y="70"/></g>
+            <path fill="#a887e5" d="M9 89h9v2H9zm18 5h18v1H27zm89-4h16v2h-16zm24 4h6v1h-6z"/>
+          </svg>
+          <div class="landing-card" data-scene="capture">
+            <span class="landing-card-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 4h12v16l-6-4-6 4z"/></svg></span>
+            <div><small>Saved link</small><strong>A field guide to type</strong><p>Design inspiration</p></div>
+          </div>
+          <div class="landing-card" data-scene="search">
+            <span class="landing-card-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 10a4 4 0 1 1-8 0 4 4 0 0 1 8 0Zm-1 3 5 5"/></svg></span>
+            <div><small>Search · typography</small><strong>A field guide to type</strong><p>Match in saved page text</p></div>
+          </div>
+          <div class="landing-card" data-scene="remind">
+            <span class="landing-card-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-8-5v5l3 2"/></svg></span>
+            <div><small>Saved page text</small><strong>Pairing typefaces</strong><p>A field guide to type</p></div>
+          </div>
+        </div>
+</fieldset>
+  </section>
+  <section id="questions" class="home-faq">
+    <h2>Questions</h2>
+    <details><summary>Where do my saves live?</summary><p>Sign in to access your private library from another browser.</p></details>
+    <details><summary>Do I need the extension?</summary><p>You can save directly in your library. The extension adds a shortcut for saving the page you are reading.</p></details>
+    <details><summary>How do I find something I saved?</summary><p>Open your library and press / to focus search. Enter a word you remember, then choose a file type to narrow the results.</p></details>
+  </section>
+  <footer class="home-end"><h2>Keep something good.</h2><a class="home-primary" href="?view=library">Open my library <span aria-hidden="true">&#8594;</span></a></footer>
+</main>
+    <main hidden id="auth" class="sign-in-card" aria-labelledby="auth-title" tabindex="-1">
+      <a class="brand brand--sign-in" href="/"><svg class="brand-mark" aria-hidden="true" viewBox="0 0 64 64"><use href="#savesense-mark"/></svg><span>SaveSense</span></a>
+      <h1 id="auth-title">Sign in</h1>
+      <p>Access your private library of saved pages, notes, and files.</p>
+      <form id="credentials">
+        <label class="form-field">Email<input type="email" name="email" required autocomplete="username"></label>
+        <label class="form-field">Password<input type="password" name="password" required autocomplete="current-password"></label>
+        <p class="form-error" id="auth-message" role="status"></p>
+        <button id="auth-submit" class="button primary" type="submit">Sign in</button>
+      </form>
+      <button id="auth-switch" class="text-button" type="button">Create an account</button>
+    </main>
   <div id="library" hidden>
     <aside class="sidebar">
-      <a class="brand" href="/" aria-label="SaveSense home"><span class="brand-mark" aria-hidden="true"></span><span>SaveSense</span></a>
+      <a class="brand" href="/" aria-label="SaveSense home"><svg class="brand-mark" aria-hidden="true" viewBox="0 0 64 64"><use href="#savesense-mark"/></svg><span>SaveSense</span></a>
       <nav aria-label="Workspace">
-        <a class="nav-button active" href="#library-heading" aria-current="page"><span data-icon="library"></span>Library</a>
+        <a class="nav-button active" href="?view=library" aria-current="page"><span data-icon="library"></span>Library</a>
       </nav>
       <div class="sidebar-footer"><span class="profile-mark" data-icon="user"></span><div><strong>Cloud library</strong><small id="identity"></small></div></div>
     </aside>
@@ -44,43 +203,68 @@
         </div>
       </header>
       <div class="page">
-      <section id="hero" class="hero" aria-labelledby="hero-heading">
-        <div class="hero-copy">
-          <h1 id="hero-heading">Keep what <span>matters.</span></h1>
-          <p>Save what catches your eye. Find it when you need it.</p>
-          <div class="hero-actions">
-            <button class="button hero-action" data-save><span data-icon="plus"></span> Save item</button>
+        <header class="library-sky">
+          <div class="sky-title">
+            <p id="library-scope-label" class="label"></p>
+            <h1 id="library-heading">My library</h1>
+            <span id="item-count" aria-live="polite"></span>
           </div>
-        </div>
-        <div class="hero-art" aria-hidden="true">
-          <div class="orbit orbit-outer"></div><div class="orbit orbit-inner"></div>
-          <div class="art-shadow"></div>
-          <div class="art-plinth"></div>
-          <div class="art-stack">
-            <div class="art-tile tile-back"><div class="tile-grooves"></div></div>
-            <div class="art-tile tile-middle"><div class="tile-grooves"></div></div>
-            <div class="art-tile tile-front"><div class="art-tile-inset"><div class="art-bookmark" data-icon="bookmark"></div><div class="paper-lines"></div></div></div>
-          </div>
-          <div class="art-seal" data-icon="check"></div>
-          <div class="art-ring"></div>
-          <div class="art-cube" data-icon="spark"></div>
-          <span class="star star-one" data-icon="spark"></span><span class="star star-two" data-icon="spark"></span><i class="art-dot"></i>
-        </div>
-      </section>
+          <svg class="library-flow" aria-hidden="true" viewBox="0 0 400 128">
+            <defs>
+              <g id="flow-link">
+                <rect x="-24" y="-17" width="48" height="34" rx="7" fill="#a9d9ff"/>
+                <path d="M-3 3a6 6 0 0 0 8 0l5-5a6 6 0 0 0-8-8L0-8M3-3a6 6 0 0 0-8 0l-5 5a6 6 0 0 0 8 8L0 8" stroke="#283260" stroke-width="3" fill="none"/>
+              </g>
+              <g id="flow-note">
+                <rect x="-20" y="-18" width="40" height="36" rx="4" fill="#ffe195"/>
+                <path d="M-12 -6h24m-24 7h21m-21 7H1" stroke="#705033" stroke-width="2.5"/>
+                <path d="M-8-22H8v8H-8z" fill="#fff2d2"/>
+              </g>
+              <g id="flow-image">
+                <rect x="-22" y="-18" width="44" height="36" rx="5" fill="#b8f2df"/>
+                <rect x="-17" y="-13" width="34" height="26" rx="2" fill="#39786b"/>
+                <circle cx="9" cy="-6" r="3" fill="#ffe195"/>
+                <path d="M-12 7h5v-9h5v9h5V2h5v5h5" fill="none" stroke="#c4fbe9" stroke-width="3"/>
+              </g>
+              <g id="flow-pdf">
+                <path d="M-17-21H7l10 10v32h-34Z" fill="#ffb9bb"/>
+                <path d="M7-21v10h10" fill="#ce5b75"/>
+                <text text-anchor="middle" y="9" fill="#52213f" font-size="13" font-weight="700">PDF</text>
+              </g>
+            </defs>
+            <g fill="none" stroke="#ddccff" stroke-width="1.3" stroke-linecap="round" stroke-dasharray="2 6" opacity=".55">
+              <path d="M49 32Q125 10 200 66M100 96Q155 110 200 66M350 93Q264 116 200 66M297 31Q235 10 200 66"/>
+            </g>
+            <g class="flow-sources">
+              <use href="#flow-link" transform="translate(49 32) rotate(-12)"/>
+              <use href="#flow-image" transform="translate(100 96) rotate(9)"/>
+              <use href="#flow-note" transform="translate(297 31) rotate(10)"/>
+              <use href="#flow-pdf" transform="translate(350 93) rotate(-10)"/>
+            </g>
+            <g class="flow-copies">
+              <use href="#flow-link" class="file-link"/>
+              <use href="#flow-image" class="file-image"/>
+              <use href="#flow-note" class="file-note"/>
+              <use href="#flow-pdf" class="file-pdf"/>
+            </g>
+            <g class="flow-folder" shape-rendering="crispEdges">
+              <use href="#folder-friend" transform="translate(108 10) scale(1.15)"/>
+            </g>
+          </svg>
+        </header>
         <section class="cloud-saves library" aria-labelledby="library-heading">
-          <div class="section-head">
-            <h2 id="library-heading">Saved items</h2>
-            <div class="layout-picker" role="group" aria-label="Library layout">
-              <button type="button" data-layout="grid" data-icon="grid" aria-label="Grid view" aria-pressed="true"></button>
-              <button type="button" data-layout="list" data-icon="list" aria-label="List view" aria-pressed="false"></button>
-            </div>
-          </div>
+          <div class="library-switches">
           <div class="filters" aria-label="Filter by item type">
             <button type="button" data-kind="" aria-pressed="true" class="active">All items</button>
             <button type="button" data-kind="link" aria-pressed="false"><span data-icon="link"></span>Links</button>
             <button type="button" data-kind="note" aria-pressed="false"><span data-icon="note"></span>Notes</button>
             <button type="button" data-kind="screenshot" aria-pressed="false"><span data-icon="image"></span>Screenshots</button>
             <button type="button" data-kind="pdf" aria-pressed="false"><span data-icon="file"></span>PDFs</button>
+          </div>
+            <div class="layout-picker" role="group" aria-label="Library layout">
+              <button type="button" data-layout="grid" data-icon="grid" aria-label="Grid view" aria-pressed="true"></button>
+              <button type="button" data-layout="list" data-icon="list" aria-label="List view" aria-pressed="false"></button>
+            </div>
           </div>
           <div id="saves" class="item-grid" aria-live="polite"></div>
           <button class="button secondary cloud-more" id="more" type="button" hidden>Show more</button>
