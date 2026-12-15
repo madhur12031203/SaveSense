@@ -48,6 +48,7 @@ const timeLabel = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', time
 let searchTimer;
 let indexTimer;
 let toastTimer;
+let toastVersion = 0;
 let dialogTrigger;
 let restoreTicket = '';
 let restoreInProgress = false;
@@ -75,16 +76,45 @@ async function api(path, method = 'GET', payload) {
   return result;
 }
 
-function notify(message) {
+function notify(message, tone = 'success') {
   const toast = $('#toast');
-  toast.textContent = message;
+  const version = ++toastVersion;
+  const check = '<svg class="toast-check" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m5 12 4 4"/><path d="M9 16 19 6"/></svg>';
+  toast.dataset.tone = tone;
+  toast.innerHTML = (tone === 'success' ? check : '') + '<span>' + escapeHtml(message) + '</span>';
+  toast.classList.remove('toast-leaving');
   toast.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { toast.hidden = true; }, 4200);
+  toastTimer = setTimeout(async () => {
+    await playExit(toast, 'toast-leaving');
+    if (version === toastVersion) toast.hidden = true;
+  }, 4200);
 }
 
-function empty(title, message) {
-  return '<div class="empty"><strong>' + escapeHtml(title) + '</strong>' + escapeHtml(message) + '</div>';
+const emptyArt = '<svg class="empty-art" viewBox="0 0 66 56" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="16" width="41" height="32" rx="7"/><path d="M15 16v-3a5 5 0 0 1 5-5h14m-15 20h21m-21 8h14" stroke-linecap="round"/><path class="empty-spark" d="M51 4q0 8 8 8-8 0-8 8 0-8-8-8 8 0 8-8Z"/></svg>';
+
+function empty(title, message, action = '') {
+  return '<div class="empty">' + emptyArt + '<strong>' + escapeHtml(title) + '</strong><span>' +
+    escapeHtml(message) + '</span>' + action + '</div>';
+}
+
+function statusPill(status) {
+  const labels = { pending: 'Reading text', failed: 'Text recognition failed', ready: 'Text indexed' };
+  return Object.hasOwn(labels, status) ? '<span class="status-pill item-status" data-status="' + status + '">' + labels[status] + '</span>' : '';
+}
+
+function playExit(element, className) {
+  if (!element || reducedMotion.matches || !element.getAnimations) return Promise.resolve();
+  element.classList.add(className);
+  return Promise.allSettled(element.getAnimations().map(animation => animation.finished));
+}
+
+function showSkeletons(replace = false) {
+  const grid = $('#items');
+  grid.setAttribute('aria-busy', 'true');
+  if (!replace && grid.firstElementChild) return;
+  const card = '<div class="skeleton-card" aria-hidden="true"><span class="skeleton-line"></span><span class="skeleton-line"></span><span class="skeleton-line"></span></div>';
+  grid.innerHTML = card.repeat(3);
 }
 
 function selectedCollection() {

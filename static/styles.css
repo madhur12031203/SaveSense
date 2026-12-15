@@ -755,3 +755,61 @@ summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
   .list-view .item-card { grid-template-columns: 38px minmax(0,1fr); }
   .list-view .item-card .item-meta { grid-area: auto / 2; }
 }
+
+/* Motion */
+@keyframes card-arrive { from { opacity: 0; translate: 0 8px; } }
+@keyframes slide-away { to { opacity: 0; transform: translateX(18px); } }
+@keyframes results-out { to { opacity: .15; translate: 0 -5px; } }
+@keyframes skeleton-sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@keyframes spin { to { transform: rotate(1turn); } }
+@keyframes dot-bounce { 50% { transform: translateY(-4px); opacity: .45; } }
+@keyframes star-pop { from { transform: scale(.55); opacity: 0; } 70% { transform: scale(1.18); } to { transform: scale(1); opacity: 1; } }
+@keyframes toast-in { from { transform: translateX(16px); opacity: 0; } }
+@keyframes check-first { from { transform: scaleX(0); } }
+@keyframes check-second { from { transform: scaleY(0); } }
+@media (prefers-reduced-motion: no-preference) {
+  .button:active:not(:disabled) { transform: scale(.96); }
+  .app-shell .page { view-transition-name: workspace-page; }
+  :root { view-transition-name: none; }
+  ::view-transition-old(workspace-page) { animation: results-out var(--quick) var(--ease) both; }
+  ::view-transition-new(workspace-page) { animation: arrive var(--normal) var(--ease) both; }
+  .view-enter, .dialog-swapped, .chat-enter { animation: arrive var(--normal) var(--ease) both; }
+  .item-card.card-enter { animation: card-arrive var(--normal) calc(var(--i, 0) * var(--stagger)) var(--ease) backwards; }
+  .item-card.card-enter .favorite-star { animation: star-pop var(--slow) calc(var(--i, 0) * var(--stagger)) var(--spring) both; }
+  .item-grid.results-out { animation: results-out var(--quick) var(--ease) both; }
+  .chat-enter .chat-citation { animation: arrive var(--normal) calc(var(--normal) / 2 + var(--i, 0) * var(--stagger)) var(--ease) both; }
+  .nav-indicator { transition: transform var(--normal) var(--ease); }
+  .skeleton-line::after { animation: skeleton-sweep var(--skeleton-speed) var(--sway) infinite; }
+  .thinking-dots i { animation: dot-bounce var(--dot-speed) var(--sway) infinite; }
+  .thinking-dots i:nth-child(2) { animation-delay: var(--quick); }
+  .thinking-dots i:nth-child(3) { animation-delay: var(--normal); }
+  .empty-art .empty-spark { transform-box: fill-box; transform-origin: center; animation: shimmer var(--twinkle) var(--sway) infinite; }
+  .toast { animation: toast-in var(--normal) var(--ease) both; }
+  .toast.toast-leaving, .action-leaving { animation: slide-away var(--quick) var(--ease) both; }
+  .toast-check path { transform-box: fill-box; }
+  .toast-check path:first-child { transform-origin: left; animation: check-first var(--quick) var(--ease) both; }
+  .toast-check path:last-child { transform-origin: bottom; animation: check-second var(--quick) var(--quick) var(--ease) both; }
+  dialog {
+    opacity: 0; transform: translateY(8px) scale(.97);
+    transition: opacity var(--quick) var(--ease), transform var(--quick) var(--ease),
+      display var(--quick) allow-discrete, overlay var(--quick) allow-discrete;
+  }
+  dialog[open] { opacity: 1; transform: none; transition-duration: var(--normal); transition-timing-function: var(--spring); }
+  dialog::backdrop { opacity: 0; transition: opacity var(--quick) var(--ease), display var(--quick) allow-discrete, overlay var(--quick) allow-discrete; }
+  dialog[open]::backdrop { opacity: 1; }
+  @starting-style {
+    dialog[open] { opacity: 0; transform: translateY(12px) scale(.94); }
+    dialog[open]::backdrop { opacity: 0; }
+  }
+}
+button[aria-busy="true"]::after {
+  content: ""; width: .8rem; height: .8rem; flex: none;
+  border: 2px solid currentColor; border-right-color: transparent; border-radius: var(--radius-4);
+  animation: spin var(--dot-speed) linear infinite;
+}
+.toast { display: flex; align-items: center; gap: var(--space-2); }
+.toast[data-tone="error"] { background: var(--pdf-bg); color: var(--pdf); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .item-card:hover, .button:hover, .button:active:not(:disabled) { transform: none; }
+}
