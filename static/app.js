@@ -1235,7 +1235,9 @@ function renderChat() {
   const thread = activeChatThread();
   const comparing = state.chatMode === 'compare';
   $('#chat-empty').hidden = Boolean(thread.messages.length);
+  if (!$('#chat-empty .empty-art')) $('#chat-empty').insertAdjacentHTML('afterbegin', emptyArt);
   $('#chat-progress').hidden = !thread.pending;
+  $('#chat-send').setAttribute('aria-busy', String(thread.pending));
   $('#chat-send').disabled = thread.pending || (comparing && !comparisonReady());
   $('#chat-send-label').textContent = comparing ? 'Compare' : 'Ask';
   $('#chat-empty-title').textContent = comparing ? 'One question, two collections' : 'What are you looking for?';
@@ -1249,6 +1251,12 @@ function renderChat() {
       '<div><p class="chat-author">SaveSense</p><p>' + escapeHtml(message.answer) + '</p></div></div>' +
       renderChatSources(message.sources) + '</article>';
   }).join('');
+  const latest = thread.messages.at(-1);
+  if (latest && latest !== lastChatMessage && !latest.question) {
+    messages.lastElementChild.classList.add('chat-enter');
+    setStagger(messages.lastElementChild.querySelectorAll('.chat-citation'));
+  }
+  lastChatMessage = latest;
   messages.scrollTop = messages.scrollHeight;
 }
 
