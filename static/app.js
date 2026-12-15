@@ -1,4 +1,26 @@
+const launchParams = new URLSearchParams(location.search);
+const isHome = !['view', 'share_draft', 'share_error'].some(key => launchParams.has(key));
+document.querySelector('#public-landing').hidden = !isHome;
+if (isHome) {
+  document.title = 'SaveSense — Your personal library';
+  for (const card of document.querySelectorAll('.save-stream .scrap')) {
+    const flight = card.cloneNode(true);
+    flight.classList.add('flight');
+    card.before(flight);
+  }
+}
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/share-worker.js').catch(() => {});
+}
+if (!isHome) {
+  document.querySelector('#local-workspace').hidden = false;
+  startWorkspace();
+}
+
+function startWorkspace() {
 const paths = {
+  theme: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"/>',
+  favorite: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.6l6.2-.9Z"/>',
   bookmark: '<path d="M6 3h12v18l-6-4-6 4V3Z"/>',
   library: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16m4-11h4m-4 5h4"/>',
   folder: '<path d="M3 6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
@@ -49,6 +71,7 @@ let searchTimer;
 let indexTimer;
 let toastTimer;
 let toastVersion = 0;
+let lastChatMessage;
 let dialogTrigger;
 let restoreTicket = '';
 let restoreInProgress = false;
@@ -131,6 +154,7 @@ function renderCollectionScope() {
 }
 
 function selectView(view) {
+  const changed = state.view !== view;
   state.view = view;
   const collection = selectedCollection();
   $('#breadcrumb').textContent = { library: collection ? 'Library · ' + collection.name : 'Library',
@@ -138,7 +162,6 @@ function selectView(view) {
   $('#library-view').hidden = view !== 'library';
   $('#reminders-view').hidden = view !== 'reminders';
   $('#chat-view').hidden = view !== 'chat';
-  $('#hero').hidden = view !== 'library' || Boolean(searchInput.value.trim()) || Boolean(collection);
   renderCollectionScope();
   if (view === 'chat') renderChat();
   document.querySelectorAll('.nav-button').forEach(button => {
@@ -147,6 +170,50 @@ function selectView(view) {
     if (active) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
   });
+  if (changed) positionNavIndicator();
+  if (changed && !viewTransition && !reducedMotion.matches) {
+    const section = $('#' + view + '-view');
+    section.classList.add('view-enter');
+    section.addEventListener('animationend', () => section.classList.remove('view-enter'), { once: true });
+  }
+}
+
+let viewTransition;
+function navigateView(view) {
+  if (state.view === view || reducedMotion.matches || !document.startViewTransition || viewTransition) {
+    viewTransition?.skipTransition();
+    viewTransition = null;
+    selectView(view);
+    return;
+  }
+  const transition = document.startViewTransition(() => {
+    if (viewTransition === transition) selectView(view);
+  });
+  viewTransition = transition;
+  const finish = () => { if (viewTransition === transition) viewTransition = null; };
+  transition.finished.then(finish, finish);
+}
+
+function positionNavIndicator() {
+  const button = $('.sidebar .nav-button.active');
+  const marker = $('.nav-indicator');
+  if (!button || !marker) return;
+  const bounds = button.getBoundingClientRect();
+  const nav = button.parentElement.getBoundingClientRect();
+  marker.style.setProperty('--nav-x', (bounds.left - nav.left) + 'px');
+  marker.style.setProperty('--nav-y', (bounds.top - nav.top) + 'px');
+  marker.style.setProperty('--nav-width', bounds.width + 'px');
+  marker.style.setProperty('--nav-height', bounds.height + 'px');
+}
+
+
+function linkDomain(item) {
+  if (item.kind !== 'link' || !item.url) return '';
+  try {
+    return new URL(item.url).hostname.replace(/^www\./i, '');
+  } catch {
+    return '';
+  }
 }
 
 function renderItems() {
@@ -155,33 +222,51 @@ function renderItems() {
   const filters = readLibraryFilters();
   const items = state.items.filter(item => matchesLibraryFilters(item, filters) &&
     (state.kind === 'all' || (state.kind === 'favorite' ? item.favorite : item.kind === state.kind)));
-  $('#library-scope-label').textContent = collection ? (query ? 'SEARCHING IN ' + collection.name : 'COLLECTION') : 'YOUR LIBRARY';
-  $('#library-heading').textContent = query ? 'Search results' : collection?.name || 'Saved items';
+  $('#library-scope-label').textContent = collection ? (query ? 'Searching in ' + collection.name : 'Collection') : '';
+  $('.library-sky').classList.toggle('is-searching', Boolean(query));
+  $('#library-heading').textContent = query ? 'Search results' : collection?.name || 'My library';
   $('#item-count').textContent = items.length + (items.length === 1 ? ' item' : ' items');
-  $('#items').innerHTML = items.map(item => {
+  const grid = $('#items');
+  grid.classList.remove('results-out');
+  grid.innerHTML = items.map(item => {
     const type = types[item.kind];
     const match = item.page_match || item.ocr_match || item.semantic_match;
     const sourceLabel = item.page_match || match?.source === 'web' ? 'Page text' :
       match?.page && (item.kind === 'pdf' ? 'Page ' + match.page : 'Screenshot text');
     const resultLabel = item.page_match || item.ocr_match ? sourceLabel :
       ['Related match', sourceLabel].filter(Boolean).join(' · ');
-    return '<button class="item-card" data-item="' + item.id + '">' +
-      '<span class="card-top"><span class="item-icon ' + item.kind + '">' + icon(type.icon) + '</span>' +
-      (item.favorite ? '<span class="favorite-star" aria-label="Favorite">★</span>' : icon('diagonal')) +
+    const id = escapeHtml(item.id);
+    const preview = item.kind === 'screenshot' && item.mime?.startsWith('image/') ?
+      '<img class="card-preview" src="/api/items/' + encodeURIComponent(item.id) +
+      '/file" loading="lazy" decoding="async" alt="">' : '';
+    const domain = linkDomain(item);
+    const mark = domain ? escapeHtml(domain[0].toUpperCase()) : icon(type.icon);
+    const description = match?.text || item.note || (preview ? '' : item.filename) || (!domain ? item.url : '');
+    return '<button type="button" class="item-card" data-kind="' + item.kind + '" data-item="' + id + '">' +
+      preview + '<span class="card-top"><span aria-hidden="true" class="item-icon ' + item.kind + '">' + mark + '</span>' +
+      '<span class="card-source">' + escapeHtml(domain || type.label) + '</span>' +
+      (item.favorite ? '<span class="favorite-star"><span class="sr-only">Favorite</span>' + icon('favorite') + '</span>' : '') +
       '</span><strong>' + escapeHtml(item.title) + '</strong>' +
-      '<span class="item-desc">' + (match ? '<span class="match-label">' + resultLabel + ' · </span>' : '') +
-      escapeHtml(match?.text || item.note || item.filename || item.url) + '</span>' +
+      (description ? '<span class="item-desc">' + (match ? '<span class="match-label">' + resultLabel + ' · </span>' : '') +
+        escapeHtml(description) + '</span>' : domain ? '<span class="list-domain" aria-hidden="true">' + escapeHtml(domain) + '</span>' : '') +
       (item.tags?.length ? '<span class="item-tags">' + item.tags.map(tag =>
         '<span>' + escapeHtml(tag) + '</span>').join('') + '</span>' : '') +
-      '<span class="item-meta"><span>' + type.label + (item.sample ? ' · <span class="sample-label">Sample</span>' : '') +
-      '</span><span>' + dateLabel.format(new Date(item.created)) + '</span></span></button>';
+      statusPill(item.ocr_status) +
+      '<span class="item-meta">' + (domain ? icon('link') + '<span class="sr-only">Link</span>' : '') +
+      (item.sample ? '<span class="sample-label">Sample</span>' : '') +
+      '<time datetime="' + escapeHtml(item.created) + '">' + dateLabel.format(new Date(item.created)) + '</time>' +
+      icon('diagonal') + '</span></button>';
   }).join('') || empty(query ? 'No matching items' : 'Nothing here yet',
     Object.values(filters).some(Boolean) ? 'Change or clear the library filters.' :
     !query && state.kind === 'favorite' ? 'Open a saved item to add it to Favorites.' :
     query ? (state.indexing ? 'Try another description or wait for indexing to finish.' :
       collection ? 'Try another description or choose Entire library.' : 'Try another description or change the item filter.') :
       collection && state.kind === 'all' ? 'Save an item here, or choose Entire library and open an item to add it.' :
-      'Save an item or choose another item type.');
+      'Save an item or choose another item type.',
+    !query && state.kind === 'all' ? '<button class="button primary" data-save>Save an item</button>' :
+      '<button class="button secondary" data-reset-library>Clear search and filters</button>');
+  grid.removeAttribute('aria-busy');
+  revealItems();
 }
 
 async function refreshItems({ background = false } = {}) {
@@ -189,12 +274,22 @@ async function refreshItems({ background = false } = {}) {
   const searchId = ++state.searchId;
   const query = searchInput.value.trim();
   const scope = state.collectionId;
+  const grid = $('#items');
+  const activeId = document.activeElement?.dataset.item;
+  if (!background) showSkeletons();
+  const exit = !background && grid.querySelector('.item-card') ? playExit(grid, 'results-out') : null;
+  const skeletonTimer = exit && !activeId ? setTimeout(() => {
+    if (searchId !== state.searchId) return;
+    grid.classList.remove('results-out');
+    showSkeletons(true);
+  }, 300) : null;
   try {
     const params = new URLSearchParams({ q: query });
     if (scope) params.set('collection', scope);
     const result = await api('items?' + params);
     const items = Array.isArray(result) ? result : result.items;
     const indexing = Boolean(result.indexing || result.semantic_indexing);
+    await exit;
     if (searchId !== state.searchId) return;
     const changed = indexing !== state.indexing || JSON.stringify(items) !== JSON.stringify(state.items);
     const wasOcrIndexing = state.ocrIndexing;
@@ -205,12 +300,12 @@ async function refreshItems({ background = false } = {}) {
     $('#indexing-status').hidden = !indexing;
     if (indexing) {
       const message = result.indexing ? 'Reading attachment text…' : 'Preparing items for search by description…';
-      if ($('#indexing-status').textContent !== message) $('#indexing-status').textContent = message;
+      if ($('#indexing-message').textContent !== message) $('#indexing-message').textContent = message;
     }
     if (!background || changed) {
-      const activeId = document.activeElement?.dataset.item;
+      const focusedId = document.activeElement?.dataset.item;
       renderItems();
-      if (activeId) $('#items [data-item="' + activeId + '"]')?.focus();
+      if (focusedId) $('#items [data-item="' + CSS.escape(focusedId) + '"]')?.focus({ preventScroll: true });
     }
     const detail = state.detail;
     if (detail && detail.ocrStatus === 'pending') {
@@ -222,9 +317,14 @@ async function refreshItems({ background = false } = {}) {
     }
   } catch (error) {
     if (searchId !== state.searchId) return;
-    $('#items').innerHTML = empty('Could not load your library', error.message);
+    grid.classList.remove('results-out');
+    grid.removeAttribute('aria-busy');
+    grid.innerHTML = empty('Could not load your library', error.message,
+      '<button class="button secondary" data-reload-library>Try again</button>');
     $('#item-count').textContent = '';
     $('#indexing-status').hidden = true;
+  } finally {
+    clearTimeout(skeletonTimer);
   }
 }
 
@@ -261,7 +361,7 @@ async function refreshCollections({ quiet = false } = {}) {
       if (state.view === 'library') renderItems();
     }
   } catch (error) {
-    if (!quiet && request === state.collectionsRequest) notify(error.message);
+    if (!quiet && request === state.collectionsRequest) notify(error.message, 'error');
   }
 }
 
@@ -1216,21 +1316,58 @@ function setLayout(layout) {
 }
 setLayout(rememberPreference('savesense.layout') === 'list' ? 'list' : 'grid');
 
-function revealItems() {
-  if (reducedMotion.matches) return;
-  const cards = $('#items').children;
-  for (const [index, card] of Array.from(cards).slice(0, 12).entries()) {
-    card.animate([{ opacity: 0, translate: '0 9px' }, { opacity: 1, translate: '0 0' }],
-      { duration: 230, delay: index * 24, easing: 'ease-out', fill: 'backwards' });
-  }
+const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
+const themeToggle = $('#theme-toggle');
+let theme = rememberPreference('savesense.theme');
+
+function applyTheme() {
+  const dark = theme === 'dark' || (theme !== 'light' && systemDark.matches);
+  const root = document.documentElement;
+  root.dataset.theme = dark ? 'dark' : 'light';
+  themeToggle.setAttribute('aria-pressed', String(dark));
+  $('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue('--theme-bar').trim();
 }
 
+themeToggle.addEventListener('click', () => {
+  theme = themeToggle.getAttribute('aria-pressed') === 'true' ? 'light' : 'dark';
+  rememberPreference('savesense.theme', theme);
+  applyTheme();
+});
+systemDark.addEventListener('change', applyTheme);
+applyTheme();
+
+function setStagger(elements) {
+  Array.from(elements).forEach((element, index) => element.style.setProperty('--i', Math.min(index, 10)));
+}
+
+function revealItems() {
+  const cards = $('#items').querySelectorAll('.item-card');
+  setStagger(cards);
+  for (const card of cards) card.classList.add('card-enter');
+}
+
+if ('ResizeObserver' in window) new ResizeObserver(positionNavIndicator).observe($('.sidebar nav'));
+else window.addEventListener('resize', positionNavIndicator);
+positionNavIndicator();
 document.querySelectorAll('[data-icon]').forEach(element => { element.innerHTML = icon(element.dataset.icon); });
 document.addEventListener('click', async event => {
   const button = event.target.closest('button');
   if (!button) return;
   if (button.hasAttribute('data-close') && !restoreInProgress) dialog.close();
   if (button.hasAttribute('data-save')) showSave();
+  if (button.hasAttribute('data-collection-shortcut')) {
+    selectView('library');
+    collectionScope.focus();
+  }
+  if (button.hasAttribute('data-reset-library')) {
+    searchInput.value = '';
+    libraryFilters.reset();
+    setFilter('all');
+    selectView('library');
+    refreshItems();
+    searchInput.focus();
+  }
+  if (button.hasAttribute('data-reload-library')) refreshItems();
   if (button.dataset.layout) {
     setLayout(button.dataset.layout);
     rememberPreference('savesense.layout', button.dataset.layout);
@@ -1240,12 +1377,12 @@ document.addEventListener('click', async event => {
     if (button.dataset.view === 'chat' && state.view === 'library' && state.collectionId) {
       setChatCollection(state.collectionId);
     }
-    selectView(button.dataset.view);
+    navigateView(button.dataset.view);
   }
   if (button.dataset.filter) {
     setFilter(button.dataset.filter);
+    await playExit($('#items'), 'results-out');
     renderItems();
-    revealItems();
   }
   if (button.dataset.item) {
     const item = state.items.find(saved => saved.id === button.dataset.item);
@@ -1256,7 +1393,7 @@ document.addEventListener('click', async event => {
       const item = await api('items/' + encodeURIComponent(button.dataset.citation));
       showItem(item, Number(button.dataset.page) || null, button.dataset.webText === 'yes');
     } catch (error) {
-      notify(error.message);
+      notify(error.message, 'error');
     }
   }
   if (button.dataset.suggestion || button.dataset.dismissSuggestion) {
@@ -1326,6 +1463,7 @@ searchInput.addEventListener('input', () => {
   clearTimeout(searchTimer);
   clearTimeout(indexTimer);
   state.searchId++;
+  $('#items').setAttribute('aria-busy', 'true');
   searchTimer = setTimeout(refreshItems, 250);
 });
 $('#search-form').addEventListener('submit', event => {
@@ -1470,19 +1608,19 @@ async function showTasks() {
       (task.done ? 'Completed' : 'Open') + ' · ' + task.steps.filter(step => step.done).length +
       ' of ' + task.steps.length + ' steps done</small></div><button class="button secondary" type="button" data-task-item="' +
       id + '">Open task</button></article>').join('');
-    openDialog('FOLLOW THROUGH', 'Tasks', rows || empty('No tasks yet', 'Open a saved item and choose Create task.'));
+    openDialog('FOLLOW THROUGH', 'Tasks', rows || empty('No tasks yet', 'Open a saved item and choose Create task.', '<button class="button secondary" data-close data-view="library">Open library</button>'));
     for (const button of content.querySelectorAll('[data-task-item]')) {
       button.addEventListener('click', async () => {
         try {
           const item = await api('items/' + button.dataset.taskItem);
           showTask(item, showTasks);
         } catch (error) {
-          notify(error.message);
+          notify(error.message, 'error');
         }
       });
     }
   } catch (error) {
-    notify(error.message);
+    notify(error.message, 'error');
   }
 }
 
@@ -1511,10 +1649,15 @@ async function showImportInbox() {
   }
 }
 
-$('#open-tasks').addEventListener('click', showTasks);
+document.querySelectorAll('[data-open-tasks], #open-tasks').forEach(button => {
+  button.addEventListener('click', async () => {
+    if (button.getAttribute('aria-busy') === 'true') return;
+    button.setAttribute('aria-busy', 'true');
+    try { await showTasks(); } finally { button.removeAttribute('aria-busy'); }
+  });
+});
 $('#import-inbox').addEventListener('click', showImportInbox);
 
-const launchParams = new URLSearchParams(location.search);
 const initialView = launchParams.get('view');
 api('account/session').then(session => {
   if (!session.username) return;
@@ -1528,7 +1671,7 @@ $('#sign-out').addEventListener('click', async event => {
     await api('account/logout', 'POST');
     window.location.replace('/sign-in');
   } catch (error) {
-    notify(error.message);
+    notify(error.message, 'error');
     button.disabled = false;
   }
 });
@@ -1538,7 +1681,7 @@ async function openSharedDraft() {
   const id = launchParams.get('share_draft');
   const error = launchParams.get('share_error');
   if (!id && !error) return;
-  history.replaceState(null, '', location.pathname);
+  history.replaceState(null, '', '?view=library');
   if (error) {
     notify(error === 'attachment' ? 'Share one attachment up to 8 MB.' : 'The shared item could not be read.');
     return;
@@ -1561,15 +1704,13 @@ async function openSharedDraft() {
     const url = /^https?:\/\/\S+$/i.test(candidate) ? candidate.slice(0, 2048) : '';
     if (file || title || text || url) showSave({ file, title, url, text: text === url ? '' : text || (url ? '' : title) });
   } catch (error) {
-    notify(error.message);
+    notify(error.message, 'error');
   }
 }
 openSharedDraft();
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/share-worker.js').catch(() => {});
-}
 refreshItems();
 refreshCollections({ quiet: true });
 refreshReminders();
 refreshSuggestions();
 setInterval(() => refreshReminders({ background: true }), 10000);
+}
