@@ -61,31 +61,53 @@ function renderAccount(account) {
   }
 }
 
-function card(item) {
+function linkDomain(item) {
+  if (item.kind !== 'link' || !item.url) return '';
+  try {
+    return new URL(item.url).hostname.replace(/^www\./i, '');
+  } catch {
+    return '';
+  }
+}
+
+function card(item, index) {
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'item-card';
+  button.className = 'item-card card-enter';
+  button.style.setProperty('--i', Math.min(index, 10));
   const top = document.createElement('span');
   top.className = 'card-top';
   const tile = document.createElement('span');
   tile.className = 'item-icon ' + item.kind;
-  tile.innerHTML = icon(itemIcons[item.kind]);
-  top.append(tile);
-  top.insertAdjacentHTML('beforeend', icon('diagonal'));
+  const domain = linkDomain(item);
+  tile.setAttribute('aria-hidden', 'true');
+  if (domain) tile.textContent = domain[0].toUpperCase();
+  else tile.innerHTML = icon(itemIcons[item.kind]);
+  const source = document.createElement('span');
+  source.className = 'card-source';
+  source.textContent = domain || labels[item.kind];
+  top.append(tile, source);
   const title = document.createElement('strong');
   title.textContent = item.title;
   const description = document.createElement('span');
   description.className = 'item-desc';
-  description.textContent = item.note || item.attachment_name || item.url;
+  description.textContent = item.note || item.attachment_name || (!domain ? item.url : '');
   const meta = document.createElement('span');
   meta.className = 'item-meta';
-  const type = document.createElement('span');
-  type.textContent = labels[item.kind];
+  if (domain) meta.innerHTML = icon('link') + '<span class="sr-only">Link</span>';
   const date = document.createElement('time');
   date.dateTime = item.created_at;
   date.textContent = dateLabel.format(new Date(item.created_at));
-  meta.append(type, date);
-  button.append(top, title, description, meta);
+  meta.append(date);
+  meta.insertAdjacentHTML('beforeend', icon('diagonal'));
+  button.append(top, title);
+  if (!description.textContent && domain) {
+    description.className = 'list-domain';
+    description.setAttribute('aria-hidden', 'true');
+    description.textContent = domain;
+  }
+  if (description.textContent) button.append(description);
+  button.append(meta);
   button.addEventListener('click', async () => {
     try {
       const key = new URLSearchParams({ id: 'eq.' + item.id, select: '*' });
