@@ -1,117 +1,306 @@
 # SaveSense
 
-SaveSense turns saved web pages, notes, screenshots, and PDFs into a searchable personal library. Its Chrome extension captures the current page and readable text in one click. In the local app, saved material can also become a checklist, a task, or a reminder linked to its source.
+SaveSense helps students and researchers turn saved links, notes, screenshots and PDFs into cited answers and reminders, all on their own computer.
 
-| Capability | Local app | Cloud beta |
-| --- | --- | --- |
-| Storage | SQLite on your PC | Supabase Postgres and private file storage |
-| Sign-in | Optional private-library beta | Supabase email and password |
-| Chrome capture | Toolbar button or Alt+Shift+S | Toolbar button or Alt+Shift+S after signing in to the extension |
-| Library | Search, tags, favorites, collections, and attachment OCR | Save, edit, and search items, plus download private attachments |
-| Follow-through | Cited Ask, tasks, checklists, reminders, and calendar export | Planned |
+| License badge | Python badge | Live demo | Demo video |
+| --- | --- | --- | --- |
+| TODO · no project license | TODO · Python 3.10+ | TODO · add public URL | TODO · add walkthrough URL |
 
-For a quick start on Windows, run `python server.py --open` with Python 3.10 or newer. The library normally opens at [http://127.0.0.1:8765/](http://127.0.0.1:8765/).
+## Screenshots
 
-## Supabase cloud beta
+[Capture checklist](docs/images/README.md) · Image placeholders for the local app
 
-The cloud build uses Supabase email/password accounts, an owner-scoped Postgres library, and a private attachment bucket. The cloud website supports saving and editing links, notes, screenshots and PDFs, searching saved text, and downloading private attachments. The separately packaged **Save to SaveSense Cloud** extension saves the current page and readable text with a click or **Alt+Shift+S**. Sign in once to the extension using the same account as the website. Existing local libraries remain in SQLite. OCR, Ask, collections, tasks, reminders and ZIP restore currently run in the local app.
+| View | Image to add |
+| --- | --- |
+| Library | `docs/images/library.png` |
+| Ask with a PDF citation | `docs/images/ask-citations.png` |
+| Review a deadline before approval | `docs/images/reminder-approval.png` |
+| One-click Chrome capture | `docs/images/chrome-capture.png` |
+| Dark mode | `docs/images/dark-mode.png` |
 
-Create a Supabase Free project and apply `supabase/migrations/001_private_library.sql` once through its SQL Editor. Keep email confirmation enabled and set the hosted website origin as the Auth Site URL and an allowed redirect. For initial tests, use accounts that can receive the project's Auth emails, or create confirmed test users in the dashboard. Copy the project URL and the **publishable** key from the API Keys page.
+## The problem
 
-Run this from the project folder, substituting the real public values and using a fresh output folder:
+A workshop time might be on page two of a scanned PDF, while its registration deadline sits in a screenshot. A filename or bookmark rarely contains the words you remember. Even if you find the date again, you still have to copy it into a reminder and remember where it came from.
 
-```powershell
-python build_cloud.py --project-url https://PROJECT.supabase.co --publishable-key sb_publishable_EXAMPLE --website-url https://SITE.example --output dist-cloud
+## Key features
+
+The **local app** has the full workflow. The [cloud beta](#where-your-data-lives) covers capture, storage and text search.
+
+- **Capture** — Save a page and its readable text from Chrome, write a note or upload a screenshot or PDF.
+- **Find** — Search by words or meaning, including text read from images, and filter by collection, tag, date, source or action status.
+- **Ask** — Ask one item, a collection or the whole library, or compare two collections with separate citations.
+- **Follow-through** — Turn a save into a checklist or review a suggested deadline before scheduling a reminder.
+- **Privacy & control** — Run locally, export a ZIP and preview a restore before replacing your library.
+
+## How it works
+
+```mermaid
+flowchart TD
+  B[Browser or local Chrome extension] --> S[Python server on loopback]
+  S <--> D[(SQLite library)]
+  D -->|Attachments| O[Windows OCR]
+  O -->|Text by page| D
+  D -->|Titles, notes, web text and OCR| I[MiniLM ONNX semantic index]
+  D --> K[Keyword search]
+  I --> R[Rank candidate passages]
+  K --> R
+  R --> Q[TinyRoBERTa extractive QA]
+  Q --> C[Cited answer or evidence]
+  C -->|Open source| A[Review reminder draft]
+  D -->|Title, note and OCR| H[Deadline rules]
+  H --> A
+  A -->|User approves| M[Reminders in SQLite]
+  subgraph cloud["Cloud beta"]
+    W[Static website or cloud extension] --> U[Supabase Auth]
+    W -->|Signed-in requests| P[(Postgres with row policies)]
+    W -->|Attachments| F[Private Storage bucket]
+  end
 ```
 
-Publish `dist-cloud/website` on a static HTTPS host. The build includes a `_headers` file for hosts that support it. Use **Load unpacked** in Chrome to load `dist-cloud/chrome-extension`. It is separate from the existing local extension. Use two test accounts before inviting others and verify that a direct saved-item request and a private attachment from one account are unavailable to the other.
+1. **Save.** The local server writes the item, any original file and any captured page text to SQLite.
+2. **Read and index.** A background worker reads attachments with optical character recognition (OCR). MiniLM converts overlapping passages into vectors, numerical representations of meaning. Each PDF passage keeps its page number.
+3. **Retrieve.** Ask searches within the selected scope. It ranks passages by word overlap, semantic similarity when available and source priority, then passes up to eight to the reader.
+4. **Verify.** Click the cited excerpt to open the item. For a PDF, the cited page expands and **Open PDF** links to that page. Asking what a specific page says can return its OCR excerpt directly.
 
-## Run locally
+## Design decisions and tradeoffs
 
-On Windows, double-click **Start SaveSense.cmd** to start the server and open the app in your browser. You can also run `python server.py` from this folder and open the address it prints. SaveSense normally uses [127.0.0.1:8765](http://127.0.0.1:8765) and picks a free port when needed. Use Python 3.10 or newer. Keep the server window open while you use the app. No packages or API keys are needed.
+| Decision | Benefit and cost |
+| --- | --- |
+| Keep the full pipeline on the device | SQLite and CPU inference work offline after setup. The computer must stay on for background work, and local saves do not sync to the cloud. |
+| Combine keyword and semantic search | Exact terms still work during indexing or without models. MiniLM helps with paraphrases but adds a download and indexing work. |
+| Extract answers from saved text | TinyRoBERTa selects a span whose source can be opened. This makes answers easy to check but limits synthesis across documents. A cited span can still be wrong. |
+| Allow Ask to abstain | [The reader](chat.py) rejects spans scoring less than 2.0 above its no-answer score. This is a score margin, not a probability. Weak evidence or an unavailable reader yields excerpts when possible. No passages yields a no-answer message. |
+| Separate detection from scheduling | [Deadline rules](deadlines.py) look for dates near phrases like “submit by.” Missing years and ambiguous time zones need human judgment. Only approval schedules a draft. |
+| Enforce cloud ownership in the database | [Row-level security](supabase/migrations/001_private_library.sql) checks the signed-in user against each save's owner. Private file reads and deletes require both ownership and a matching user folder. The static client needs no privileged key. |
 
-1. Choose **Save item** to add a link, note, screenshot, or PDF. Attachments can be up to 8 MB.
-2. Search by title, note, URL, filename, or text recognized inside an attachment. Filter by item type if needed. Matches inside a PDF show the page number.
-3. Open a saved item and choose **Draft reminder**. Review the source, edit the title and date, and choose **Approve reminder** to add it to the Reminders view.
+## Tech stack
 
-The library includes labeled examples to explore. SQLite stores your items, uploaded files, recognized text, and approved reminders in the local `data` directory. The app runs on loopback for one user. Reminders appear in the app.
+| Component | Technology | Why |
+| --- | --- | --- |
+| Interface | HTML, CSS, vanilla JavaScript, bundled fonts | No frontend build tool or font service required |
+| Capture | Chrome Manifest V3, Web Share Target | User-triggered tab capture and reviewable share drafts |
+| Local service | Python standard library, SQLite | One process and a file-backed library |
+| Attachment text and alerts | Windows PowerShell, Windows Runtime | Uses installed OCR languages and desktop notifications |
+| Search and Ask | MiniLM, TinyRoBERTa, ONNX Runtime, NumPy, Tokenizers | Local CPU inference with passage-level evidence |
+| Cloud beta | Supabase Auth, PostgreSQL full-text search, Storage | Account-based access from a static website and extension |
 
-## Private-library beta on this PC
+## Where your data lives
 
-Run **Start SaveSense Beta.cmd** or `python server.py --beta`, then open [127.0.0.1:8767](http://127.0.0.1:8767/). Create a beta account and sign in. Each account starts with an empty library and its own database under `data/beta/libraries`. The existing local library remains at port 8765. To copy existing saves into a beta account, export a backup from the local library and restore it after signing in.
+| Mode | What is stored and where | What leaves the device |
+| --- | --- | --- |
+| Local app | `data/savesense.sqlite3` holds items, files, extracted text, vectors, collections, tasks and reminders. | Local search and Ask stay on the PC. Optional setup downloads models and packages. Opening external links contacts those sites. |
+| Private-library beta | `data/beta/accounts.sqlite3` stores usernames, salted password hashes and session records. Each account has a database under `data/beta/libraries/`. | Sign-in and library requests go to the same PC over loopback. No Supabase sync. |
+| Cloud beta | Supabase Auth holds accounts, Postgres holds saves and captured text, and `savesense-files` holds attachments. The browser and extension store separate sessions locally. | Sign-in details, saves, uploads and search queries go to the configured Supabase project. |
 
-Reload **Save to SaveSense** in Chrome's extension manager. Right-click its icon and enable **Save to private beta library** once. Sign in on the beta website in that Chrome profile. Clicking the icon or pressing **Alt+Shift+S** then saves into the signed-in account. Turn off the menu option to save to the original local library. Beta reminders appear in the web app. Windows desktop notifications are available in the original local library.
+The **cloud beta** lets you save all four item types, edit titles and notes, search saved text and filenames, and download private files. It lacks OCR, semantic search, Ask, collections, tasks, reminders and ZIP restore. Existing local libraries stay in SQLite.
 
-The beta launcher binds to loopback. Public deployment needs HTTPS hosting, a production identity and abuse-prevention setup, and an extension build targeting the hosted address.
+## Quick start
 
-## Edit, back up, and restore
+### Run locally
 
-Open a saved item and choose **Edit item** to change its title and note. For a link, you can change its URL. For a screenshot or PDF, you can replace the attachment, which queues new OCR. Changing a captured page’s URL clears the text from its old address. Edits keep the item’s collections and reminders.
+Use Python 3.10+ and a modern browser. The basic server needs no extra packages or API keys. From PowerShell, clone the repository if needed.
 
-Use **Backup → Download backup** for a ZIP of saved items, original files, captured page text, recognized text, collections, and reminders. Keep the ZIP private. SaveSense rebuilds the semantic index after restore.
+```powershell
+git clone https://github.com/madhur12031203/SaveSense.git
+cd SaveSense
+python --version
+```
 
-To restore, select the ZIP in **Backup**, choose **Preview backup**, and review the counts. Confirm replacement to restore the library. SaveSense automatically saves the previous library in `data/backups` and offers a download after the restore. The restore accepts SaveSense ZIPs up to 1 GB.
+On Windows, double-click **Start SaveSense.cmd** or run it from the project folder.
 
-## Collections
+```powershell
+& ".\Start SaveSense.cmd"
+```
 
-Choose **New collection** in the library, or open a saved item and select **Collections** to add it to one or more groups. Save directly into an active collection from the save form or uncheck the collection to save to the library alone.
+Alternatively, start the server directly. Add `--open` to launch the browser automatically.
 
-Select a collection in the library dropdown to browse it or search within it. The scope applies to keyword, OCR, page text, and semantic matches. Choose **Entire library** to search all saved items again. **Manage collection** lets you rename or delete the selected group. Deleting a collection keeps its items in the library.
+```sh
+python server.py
+```
 
-When you save an item and collections exist, SaveSense checks the draft title, note, attachment filename, or captured web page text for a match. It also considers the collection you are viewing. Review the suggestion before saving, pick another collection, or choose **No collection**. For uploads, OCR runs after the save, so the suggestion uses the attachment name and the details you entered.
+Keep the terminal open. Visit the printed address, normally [127.0.0.1:8765](http://127.0.0.1:8765/), and choose **Open my library**. If the port is busy, the server can select another. The original library includes labeled examples.
 
-## Tags, tasks, and import review
+**Try it.** Choose **Save item** and create a note titled “Workshop” with this text.
 
-- Open a saved item and choose **Edit tags**. Use **More filters** to narrow the current library or collection by tag, saved date, capture source, or action status. Search also matches tag text.
-- Choose **Create task** on a saved item to add a task and checklist. **Tasks** lists both open and completed tasks and links back to their source items. To reopen a task, clear **Task completed** and save.
-- In **Reminders**, use **Snooze 1 hour** to move the reminder one hour after its due time or one hour from now if it is overdue. Use **Reopen** to undo completion. **Export calendar** downloads an ICS event for manual import.
-- Use **Import inbox** to review pending, failed, or incomplete text extraction. Open a failed attachment to retry OCR. Duplicate groups match equivalent URLs or byte-identical files. Open each original to review it.
-- Backups include tags, task checklists, and capture source. Older SaveSense backups still restore.
+> The workshop starts at 2:30 PM. Submit by 18 December 2030 at 5 PM.
 
-### Mobile share target
+Search for `Workshop`. Open **Reminders → Suggested**, check the source and choose a future time before approving. After model setup, open the note and choose **Ask about item** → “What time does the workshop start?” Check the cited note for **2:30 PM**.
 
-SaveSense includes an installed web app share target for links, text, and one supported screenshot or PDF up to 8 MB. On a compatible browser, sharing opens a prefilled draft for review before saving. This requires installing SaveSense from a secure origin reachable on the phone. The Windows loopback address is only reachable on that PC. The project currently runs locally and does not include a phone-accessible HTTPS deployment or an iOS share extension.
+### Optional first-run models
 
-## Deadline suggestions
+With internet access and pip, choose one command. For semantic search alone, run
 
-SaveSense looks for dates near deadline wording such as “due”, “submit by”, or “applications close” in saved titles, notes, and OCR text. Detected deadlines appear under **Reminders → Suggested** and in the source item. A PDF suggestion includes its page number and a link to that page.
+```sh
+python setup_semantic.py
+```
 
-Open a suggestion to see the source wording and edit the reminder title, date, and time. The reminder is scheduled only after **Approve reminder**. Use **Dismiss** to clear an irrelevant suggestion. Incomplete dates and ambiguous time zones are flagged during review. Reminders use your device time zone and appear in SaveSense.
+For both semantic search and the Ask reader, run
 
-### Due notifications
+```sh
+python setup_chat.py
+```
 
-On Windows, SaveSense sends a desktop notification when an approved, unfinished reminder is due. Keep the SaveSense server running. You can close the browser tab. If SaveSense was stopped, it checks for overdue reminders when it starts again. Windows controls whether alerts pop up or go straight to Notification Center.
+Restart SaveSense. Setup downloads models and tokenizers to `data/semantic/` and `data/chat/` and installs runtime packages under `data/semantic/deps/`. Keyword search works while the index builds. Try a description such as “materials for an evening meal.”
 
-The notification opens the Reminders view and keeps reminder titles off the lock screen. When the app is open, it also shows the reminder title in an in-app alert. Completed reminders are skipped.
+**Platform support.** OCR and desktop notifications use `ocr_windows.ps1` and `notify_windows.ps1`. Neither has a macOS or Linux implementation. The supplied MiniLM download targets AVX2 CPUs. Other platforms and CPU combinations need verification.
 
-## Save to SaveSense for Chrome
+### Load the Chrome extension
 
-Start SaveSense on this PC at `http://127.0.0.1:8765`. In Chrome, open **Extensions → Manage Extensions**. Turn on **Developer mode**, choose **Load unpacked**, and select the `chrome-extension` folder. If the extension is already installed, choose **Reload** on its card. Pin **Save to SaveSense** in the Chrome toolbar.
+Open the extensions manager by pasting this into Chrome's address bar.
 
-Click the icon on a web page or press **Alt+Shift+S** (**Option+Shift+S** on Mac) to save it immediately. Chrome lets you customize the shortcut in **Extensions → Keyboard shortcuts**. A green check confirms the save. Hover over the icon for the save status or any error. An ordinary web page saves its title, URL, and up to 50,000 characters of readable text. If text is unavailable, the extension can still save the link. Open the saved item to add a note or choose collections.
+```text
+chrome://extensions/
+```
 
-The extension targets the local library on port 8765. If SaveSense starts on a different port because 8765 is occupied, free that port and restart SaveSense. The extension captures the selected page when activated and keeps its snapshot in your local library.
+1. Turn on **Developer mode** → **Load unpacked** → select the repository's `chrome-extension/` folder. For an existing install, click **Reload**. Pin **Save to SaveSense**.
+2. Keep the local server on port `8765`. If it chose another port, free `8765` and restart. Click the toolbar icon on a web page or press **Alt+Shift+S** (**Option+Shift+S** on Mac). Change the shortcut under **Extensions → Keyboard shortcuts**.
+3. A green check confirms capture. Hover for status or errors. Chrome saves the title, URL and up to 50,000 characters of readable text when available. If extraction fails, the link can still be saved. Open the item to add a note or assign collections.
 
-## Attachment search
+### Private-library beta on this PC
 
-SaveSense uses the OCR language from your Windows profile to read screenshots and the first 25 pages of each PDF, including scans. It queues both new and existing attachments in the background. Open an item to see its recognized text by page, indexing status, or a retry option if processing fails.
+Double-click **Start SaveSense Beta.cmd** or run
 
-OCR runs locally without extra Python packages or API keys. Clear text in an installed Windows OCR language works best. Keep the server running to finish processing.
+```sh
+python server.py --beta
+```
 
-## Search by description
+Create an account at [127.0.0.1:8767](http://127.0.0.1:8767/) and sign in. Each account starts empty. To copy an existing library, export its ZIP from port `8765` and restore it while signed in to the beta.
 
-Try a natural description, such as “materials for an evening meal.” SaveSense combines word matches with related matches from saved titles, notes, and attachment text. Related results show a source excerpt and, where available, the PDF page.
+Reload the local extension, right-click its icon and enable **Save to private beta library**. Sign in on the beta website in the same Chrome profile. Disable the option to return to the original library. Beta reminders appear in the app only.
 
-An existing installation with the model installed works offline. To enable it on a fresh checkout, run `python setup_semantic.py` once with internet access, then restart SaveSense. Setup downloads the [MiniLM model](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) and its Windows CPU runtime into `data/semantic`. Queries and saved content stay on the device. Keyword search is available before setup and while saved items are being indexed. The model is designed for English.
+### Deploy the separate Supabase cloud beta
 
-## Ask your library
+1. Create a Supabase Free project. Run [001_private_library.sql](supabase/migrations/001_private_library.sql) once in the SQL Editor.
+2. Enable email confirmation. Set the hosted HTTPS origin as the Auth Site URL and an allowed redirect. Use confirmed dashboard test users or addresses that receive project emails. [Default Supabase mail is restricted to team members](https://supabase.com/docs/guides/auth/auth-smtp). Configure custom SMTP before external email signup.
+3. Copy the project URL and **publishable** key from the dashboard. Substitute the real public values below and choose a fresh output folder.
 
-Open **Ask** and enter a question about your saved notes or files. You can also open an item and select **Ask about item** to limit the conversation to that item. Each answer shows a clickable excerpt. For a PDF, the source opens the item with the cited page expanded and an **Open PDF** link to that page. Conversations are kept in the current browser page until you reload it.
+```sh
+python build_cloud.py --project-url https://project-ref.supabase.co --publishable-key sb_publishable_EXAMPLE --website-url https://site.example --output dist-cloud
+```
 
-Select a collection in **Ask in**, or open a collection and choose **Ask this collection**. Answers and citations use only that collection’s items. Each collection keeps its own conversation while the tab is open. Switch to **Entire library** to ask across all your saves.
+4. Publish only `dist-cloud/website/` on a static HTTPS host. Check that the host applies the generated `_headers` file or configure equivalent headers.
+5. In Chrome, **Load unpacked** → `dist-cloud/chrome-extension/`. Sign in to **Save to SaveSense Cloud** separately with the same account as the site. Click or use **Alt+Shift+S**. No pairing code is required.
+6. Before inviting users, test two accounts. Confirm that one cannot read the other's save by ID or download its attachment by path.
 
-Choose **Compare collections** in Ask, select two different collections, and enter one question. SaveSense shows an answer and clickable sources for each collection. A collection with no supporting evidence says so in its own answer card. Follow-up questions keep each collection’s context.
+**Cloudflare Pages option.** Import the GitHub repository, choose production branch `main`, framework preset **None** and output directory `dist-cloud/website`. Set all three variables below in Pages. Use the production HTTPS origin for `SAVESENSE_SITE_URL` and in Supabase Auth. Use this build command.
 
-The English question-answering model selects an answer directly from saved text. If it cannot find a clear answer, SaveSense shows relevant excerpts when available. Upload a PDF or screenshot and wait for OCR before asking about its contents. Saved links contribute their title and notes.
+```sh
+python3 build_cloud.py --project-url "$SAVESENSE_SUPABASE_URL" --publishable-key "$SAVESENSE_SUPABASE_PUBLISHABLE_KEY" --website-url "$SAVESENSE_SITE_URL" --output dist-cloud
+```
 
-On a fresh checkout, run `python setup_chat.py` once with internet access, then restart SaveSense. This installs semantic search and the [ONNX TinyRoBERTa question-answering model](https://huggingface.co/onnx-community/tinyroberta-squad2-ONNX), a CC BY 4.0 export of [deepset’s reader](https://huggingface.co/deepset/tinyroberta-squad2). Questions, excerpts, and model inference stay on the device.
+### Using the local library
+
+**Save, edit and search**
+
+- Choose **Save item** for a link, note, screenshot (PNG, JPEG, WebP) or PDF. Files are limited to 8 MB. Search titles, notes, URLs, filenames, tags, captured text or OCR text. PDF matches show page numbers.
+- **Edit item** changes the title, note or link URL. A URL change clears the previous page snapshot. Replacing a file queues new OCR. Collections and reminders stay linked.
+- Keep the server running for background OCR of new and existing files. It uses installed Windows profile languages and reads screenshots and the first 25 PDF pages, including scans. Clear text works best. Open an item for status, page text or retry.
+- **Import inbox** lists pending, failed and incomplete imports. Review duplicate groups by opening the originals. Matching uses normalized URLs or byte-identical files.
+
+**Organize and ask**
+
+- Choose **New collection** or open an item → **Collections** to assign multiple groups. When saving, confirm the current or suggested group, change it or choose **No collection**. Suggestions use draft text, filenames or captured page text. Uploads are read after saving.
+- Choose a collection to scope keyword, web, OCR and semantic search. **Entire library** clears the scope. **Manage collection** renames or deletes the group while keeping its items.
+- Star favorites or use **Edit tags** on an item. Filter by type or use **More filters** for tag, saved date, capture source and action status.
+- In **Ask**, choose **Ask in**, **Ask this collection** or **Ask about item**. Wait for OCR before asking about files. For links, titles help retrieval, while notes and captured text supply answer passages.
+- **Compare collections** runs one question against two different groups. Each side keeps its own evidence, follow-up context and no-answer state. Return to **Entire library** for all saves. Conversations last until the page reloads.
+
+**Act on a save**
+
+- **Create task** adds an editable task and checklist. **Tasks** links open and completed work to its source. Clear **Task completed** and save to reopen.
+- Open **Reminders → Suggested** or the source item. Rules scan titles, notes and OCR for phrases such as “due” or “applications close.” Check the quote, PDF page, missing date parts and time zone. Edit the title and local date/time, then choose **Approve reminder** or **Dismiss**.
+- **Snooze 1 hour** adds an hour to the due time, or to now if overdue. **Reopen** reverses completion. **Export calendar** downloads an ICS event for manual import.
+- In the original Windows library, keep the server running even if the tab is closed. It checks overdue reminders on restart and skips completed ones. Windows may send alerts directly to Notification Center. Click an alert to open **Reminders**. Desktop alerts omit titles. The open app can show a due reminder's title.
+
+**Back up and restore**
+
+1. Choose **Backup → Download backup**. The ZIP includes saves, original files, captured and recognized text, collections, favorites, tags, capture sources, task checklists and reminders. Keep it private.
+2. In **Backup**, select a SaveSense ZIP up to 1 GB and choose **Preview backup**. Check counts before confirming **replacement**. Older formats 1 and 2 are accepted.
+3. SaveSense writes a safety copy in the library's `backups/` folder (`data/backups/` for the original library) and offers it for download. The semantic index rebuilds when enabled.
+
+**Mobile sharing**
+
+On a compatible browser, install the local web app from a secure origin reachable on the phone. Share a link, text or one supported file up to 8 MB to open a draft for review. The PC's loopback address is unreachable from a phone. This repository provides neither a phone-accessible HTTPS deployment nor a native iOS share extension.
+
+## Project structure
+
+```text
+SaveSense/
+├── Start SaveSense.cmd        Windows launcher for the original library
+├── Start SaveSense Beta.cmd   Windows launcher for local accounts
+├── server.py                  HTTP routes, SQLite schema, search and worker startup
+├── accounts.py                Local beta credentials, sessions and library paths
+├── backup_beta.py             Snapshot local beta account and library databases
+├── capture.py                 Validate extension requests and deduplicate retries
+├── chrome-extension/          Local Chrome worker, manifest and shared page reader
+├── static/                    Landing page, workspace, sign-in, fonts and share target
+├── ocr.py                     Claim attachment jobs and store recognized pages
+├── ocr_windows.ps1            Render PDFs and recognize text with Windows APIs
+├── semantic.py                Split text, embed passages and score similarity
+├── chat.py                    Rank sources, extract answer spans and build citations
+├── setup_semantic.py          Download MiniLM and install inference dependencies
+├── setup_chat.py              Set up semantic search and the answer reader
+├── collection_suggestions.py  Rank possible collections for a draft
+├── library_collections.py     Collection names and item membership
+├── library_files.py           URL, size and attachment format checks
+├── library_workflows.py       Tags, tasks, duplicate review and calendar export
+├── library_backup.py          ZIP export, validation, preview and restore
+├── deadlines.py               Date rules and source quotes
+├── notifications.py           Claim due alerts and retry delivery
+├── notify_windows.ps1         Post a Windows toast linked to Reminders
+├── cloud/                     Static site, Supabase client and cloud extension
+├── build_cloud.py             Package website and extension with public config
+├── supabase/migrations/       Postgres schema, search index and access policies
+├── docs/images/               Screenshot checklist and future images
+└── data/                      Generated databases, model files and backups (ignored)
+```
+
+## Testing and evaluation
+
+**Automated test suite** — Not yet implemented. The server checks `/api/health` on startup. The Windows notification script has a diagnostic mode that checks notification history. Neither measures answer quality.
+
+### Manual checks for a disposable library
+
+- Capture a page and search for a body-only phrase. Upload a scanned PDF and verify a page-two citation opens the correct page.
+- Put conflicting workshop times in two collections. Compare answers, open both sources and ask an unrelated question to check abstention.
+- Dismiss a suggestion, approve another and check **Open**. Export, edit, preview and restore a ZIP. Confirm the earlier text returns.
+
+**Evaluation placeholders** — Record the labeled test set, model revisions and sample counts alongside any future results.
+
+| Measure | How to score | Result |
+| --- | --- | --- |
+| Retrieval accuracy | Queries with the expected item in the top five / labeled queries | Unmeasured |
+| Citation correctness | Citations whose item and page support the answer / citations reviewed | Unmeasured |
+| Abstention accuracy | Unanswerable questions without an asserted answer / unanswerable questions | Unmeasured |
+
+## Security notes
+
+- The original server binds to loopback and has no login. The private beta uses salted scrypt hashes and HttpOnly session cookies. Neither encrypts the library or ZIPs at the application level. Protect the PC, browser profile and backups.
+- Keep both Python modes private. Public use would require HTTPS, production identity and abuse controls, and an extension configured for the hosted origin. Local capture checks the extension origin format without pinning a single extension ID.
+- Review sensitive tabs before capture. Readable text may include private content. Cloud access policies do not provide end-to-end encryption.
+- **Never commit `.env`, keys, `data/`, database copies or backups.** Use only a publishable key in the cloud build. Never ship a service-role key.
+- Report vulnerabilities privately to the maintainer via GitHub's **Security → Report a vulnerability** if enabled. Otherwise request a private contact channel without posting exploit details, credentials or saved content.
+
+## Limitations and roadmap
+
+The search and answer models target English. OCR quality depends on the scan and installed languages. Rules can miss deadlines, and Ask cannot generate a cross-document synthesis. Desktop integration is Windows-only. The cloud beta has a separate feature set and no local sync.
+
+**Proposed next steps**
+
+- Add regression tests for PDF citations, collection isolation, backup restore and cloud ownership policies.
+- Measure retrieval and abstention on labeled questions before tuning thresholds.
+- Evaluate cross-platform OCR and notifications, then assess cloud feature gaps against privacy and hosting costs.
+
+## License and acknowledgements
+
+No project `LICENSE` file is present. The third-party licenses below cover their respective assets.
+
+- Bundled fonts — [Space Grotesk](static/fonts/OFL-SpaceGrotesk.txt) and [Unbounded](static/fonts/OFL-Unbounded.txt), SIL Open Font License 1.1.
+- Semantic search — [Sentence Transformers all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2), Apache 2.0.
+- Question answering — [deepset TinyRoBERTa SQuAD2](https://huggingface.co/deepset/tinyroberta-squad2) and the [ONNX Community export](https://huggingface.co/onnx-community/tinyroberta-squad2-ONNX), CC BY 4.0.
+
+### TODO
+
+- Choose a project license, add badges and provide verified demo and video URLs.
+- Add the five screenshots and confirm a private security reporting channel.
+- Verify the core app and model setup on macOS and Linux.
