@@ -8,15 +8,15 @@ SaveSense helps students and researchers turn saved links, notes, screenshots an
 
 ## Screenshots
 
-[Capture checklist](docs/images/README.md) · Image placeholders for the local app
+The local library brings links, screenshots, PDFs and notes together. These screenshots use fictional workshop materials.
 
-| View | Image to add |
+![SaveSense library with four saved items, filters and an upcoming portfolio deadline](docs/images/library.png)
+
+| Ask with a PDF citation | Review a suggested reminder |
 | --- | --- |
-| Library | `docs/images/library.png` |
-| Ask with a PDF citation | `docs/images/ask-citations.png` |
-| Review a deadline before approval | `docs/images/reminder-approval.png` |
-| One-click Chrome capture | `docs/images/chrome-capture.png` |
-| Dark mode | `docs/images/dark-mode.png` |
+| ![Ask finds the 2:30 PM workshop start time on page 2 of the Design Lab handbook](docs/images/ask-citations.png) | ![A quoted portfolio deadline with editable title, date and time before approval](docs/images/reminder-approval.png) |
+| **Page text saved by the Chrome extension** | **Library in dark mode** |
+| ![A captured typography article with its URL and saved page text expanded](docs/images/chrome-capture.png) | ![The same four items and upcoming deadline in the dark theme](docs/images/dark-mode.png) |
 
 ## The problem
 
@@ -251,7 +251,7 @@ SaveSense/
 ├── cloud/                     Static site, Supabase client and cloud extension
 ├── build_cloud.py             Package website and extension with public config
 ├── supabase/migrations/       Postgres schema, search index and access policies
-├── docs/images/               Screenshot checklist and future images
+├── docs/images/               Screenshots and capture checklist
 └── data/                      Generated databases, model files and backups (ignored)
 ```
 
@@ -302,5 +302,5 @@ No project `LICENSE` file is present. The third-party licenses below cover their
 ### TODO
 
 - Choose a project license, add badges and provide verified demo and video URLs.
-- Add the five screenshots and confirm a private security reporting channel.
+- Confirm a private security reporting channel.
 - Verify the core app and model setup on macOS and Linux.
